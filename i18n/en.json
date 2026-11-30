@@ -1,0 +1,55 @@
+{
+  "cmd_denied": "⛔ This command is for the owner or private chat only.",
+  "mem_remembered": "Noted.",
+  "mem_remembered_fact": "Noted: {fact}",
+  "mem_remembered_private": "Noted (private, only you can recall it).",
+  "mem_corrected": "Corrected.",
+  "mem_corrected_fact": "Corrected: {old} → {new}",
+  "mem_forgot": "Forgot {n} item(s).",
+  "mem_forgot_none": "No related memory found.",
+  "mem_dup": "Already remembered.",
+  "mem_bad_fact": "Not saved: too short/long, or looks like speculation.",
+  "mem_restoring": "Memory is being restored, try again in a moment.",
+  "notify_backup": "💾 Daily backup done.",
+  "notify_diary": "📔 Diary for {day} is ready: /diary",
+  "notify_weekly": "🗓 Weekly diary is ready: /diary",
+  "notify_handoff": "🧳 Handoff diary generated.",
+  "notify_review": "🧹 {n} memory-review suggestion(s) pending: /memory_review",
+  "notify_topic_hit": "🔔 New fact about \"{w}\": {t}",
+  "config": {
+    "memory_embed_local_enable": {
+      "description": "Local embedding engine (fastembed / sentence-transformers) as fallback when no Embedding Provider is configured",
+      "hint": "Requires memory_embedding_enable; first use downloads ~100MB model."
+    },
+    "memory_rel_max_hops": {
+      "description": "Max hops for multi-hop relation query over co-occurrence graph (BFS)",
+      "hint": "2-3 is usually enough."
+    },
+    "memory_candidate_cap": {
+      "description": "Recall candidate cap by recent activity for large fact stores (0=unlimited)",
+      "hint": "Prevents hot words from blowing up candidates."
+    },
+    "backup_password": {
+      "description": "Backup encryption password: non-empty makes backups .enc files",
+      "hint": "Restore/import needs the same password; losing it voids backups."
+    },
+    "mood_care_material_enable": {
+      "description": "Inject a few of the user's top facts as care material when mood is clearly negative (off by default)"
+    },
+    "mood_conf_min": {
+      "description": "Minimum confidence required before injecting care material / strategies"
+    },
+    "diary_export_dir": {
+      "description": "Mirror diary markdown to this directory after each daily/weekly diary (empty = off)"
+    },
+    "memory_embed_local_force": {
+      "description": "Force-enable local embedding on Android/proot (known unstable; crash fuse still applies)"
+    },
+    "memory_embed_local_threads": {
+      "description": "Threads for the local embedding engine (phone: 1-2)"
+    }
+  },
+  "strings": {
+    "cmd_denied": "⚿ This command is owner/private only."
+  }
+}

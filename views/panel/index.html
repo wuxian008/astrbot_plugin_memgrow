@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>记忆养成 · 状态</title>
+<style>
+  :root{--bg:#0f1115;--card:#171a21;--line:#262b36;--fg:#e6e8ee;--muted:#8b93a7;--accent:#ff7a45;--good:#3ecf8e;--warn:#f5c451;--bad:#ef6b6b}
+  @media (prefers-color-scheme: light){:root{--bg:#f5f6f8;--card:#fff;--line:#e3e6ec;--fg:#1c2026;--muted:#6b7280;--accent:#e8590c}}
+  *{box-sizing:border-box}
+  body{margin:0;padding:16px;background:var(--bg);color:var(--fg);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+  h1{font-size:18px;margin:0}
+  .meta{color:var(--muted);font-size:12px}
+  .btn{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;padding:6px 12px;cursor:pointer}
+  .btn.small{padding:2px 10px;font-size:12px;border-radius:999px}
+  #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:rgba(20,20,24,.92);color:#fff;padding:8px 14px;border-radius:999px;font-size:12px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+  #toast.show{opacity:1}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .card .k{color:var(--muted);font-size:12px}
+  .card .v{font-size:24px;font-weight:600;margin-top:4px}
+  .card .v small{font-size:12px;color:var(--muted);font-weight:400;margin-left:4px}
+  section{margin-top:16px}
+  h2{font-size:14px;color:var(--muted);font-weight:600;margin:0 0 8px}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);font-size:13px}
+  tr:last-child td{border-bottom:none}
+  .on{color:var(--good)} .off{color:var(--muted)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+  .tag{display:inline-block;padding:1px 8px;border-radius:999px;border:1px solid var(--line);font-size:12px;color:var(--muted)}
+  .err{background:var(--card);border:1px solid var(--bad);border-radius:12px;padding:12px 14px;color:var(--bad);display:none}
+  .foot{color:var(--muted);font-size:12px;margin-top:14px}
+  code{background:rgba(127,127,127,.15);padding:1px 5px;border-radius:5px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>记忆养成</h1><div class="meta" id="meta">加载中…</div></div>
+  <div><button class="btn" onclick="load()">刷新状态</button></div>
+</header>
+<div class="err" id="err"></div>
+<div class="grid" id="cards"></div>
+<section><h2>模块</h2><table id="mods"><tbody></tbody></table>
+<div class="meta" style="margin-top:6px">点「复制切换指令」→ 粘贴到聊天里发送，即可开关该模块（等价于改配置，立即生效）。</div></section>
+<section><h2>常用开关</h2><div id="common" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+<div class="meta" style="margin-top:6px">12 个高频配置的快捷开关，复制指令发送即生效；完整配置去后台插件配置页（【常用】分组已前置）。</div></section>
+<section><h2 id="healthTitle">配置体检</h2><table id="health"><tbody></tbody></table></section>
+<section><h2>今日用量</h2><table id="usage"><tbody></tbody></table></section>
+<section><h2>最近备份</h2><table id="backups"><tbody></tbody></table></section>
+<section><h2>待审建议（通过/忽略）</h2>
+<div style="display:flex;gap:6px;margin-bottom:6px">
+<button class="btn small" onclick="actAll('approve')">全部通过</button>
+<button class="btn small" onclick="actAll('reject')">全部忽略</button>
+</div>
+<table id="reviews"><tbody></tbody></table>
+<div class="meta" style="margin-top:6px">来自每周记忆整理；直连写未开启时按钮会复制 <code>/memory_review ok 编号</code>。</div></section>
+<section><h2>记忆条目（复制删除指令）</h2><table id="facts"><tbody></tbody></table>
+<div class="meta" style="margin-top:6px">只读快照（启动、每日维护、/cf_status、/cf_set、记忆增删改时刷新），按权重排序最多 60 条。开了面板直连写（webui_write_enable）时按钮直接生效，否则复制指令发到聊天执行。🔒=私密 ?=低置信。</div></section>
+<section><h2>最近事件</h2><table id="evts"><tbody></tbody></table>
+<div class="meta" style="margin-top:6px">最近发生了什么（记住/更正/接话/备份/异常等，不含敏感内容）。</div></section>
+<section><h2>关系图谱（共现）</h2>
+<canvas id="gcanvas" width="680" height="420" style="width:100%;max-width:680px;height:auto;background:var(--card);border:1px solid var(--line);border-radius:12px"></canvas>
+<div class="meta" id="gnodeinfo" style="margin-top:6px">点节点看它与谁共现；发 /memory_links 关键词 看完整关系。</div>
+<div class="meta" id="ghint" style="margin-top:6px;display:none">共现边还在积累：事实一起被召回的次数越多，连线越粗。刚装几天图会比较稀疏。</div></section>
+<section><h2>最近情绪</h2><table id="moods"><tbody></tbody></table>
+<div class="meta" style="margin-top:6px">判读开启（mood_enable）后按人记录最近情绪，纯展示不影响行为。</div></section>
+<section><h2>召回调试</h2>
+<div style="display:flex;gap:6px">
+<input id="rtext" placeholder="输入一句话，看会召回什么记忆…" style="flex:1;background:var(--card);border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:6px 10px">
+<button class="btn" onclick="recallTest()">试一下</button>
+</div>
+<pre id="rresult" class="meta" style="margin-top:6px;white-space:pre-wrap;display:none;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px"></pre>
+<div class="meta" style="margin-top:6px">需开启面板直连写（webui_write_enable）；未开启时自动复制 /cf_recall_test 指令。</div></section>
+<section><h2>近 7 天趋势</h2>
+<canvas id="tcanvas" width="680" height="170" style="width:100%;max-width:680px;height:auto;background:var(--card);border:1px solid var(--line);border-radius:12px"></canvas></section>
+<section><h2>实体/标签云</h2><div id="tagcloud" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px"></div>
+<div class="meta" style="margin-top:6px">点标签复制 /memory_rel 查询；标签来自内置关系词 + entity_words/rel_words + 可选实体抽取。</div></section>
+<div id="toast"></div>
+<div class="foot">状态在启动、每日维护、<code>/cf_status</code>、<code>/cf_set</code> 以及记忆增删/归档/降权/回滚/恢复时写入 <code>status.json</code>；实时状态发 <code>/cf_status</code>，模型连通性发 <code>/cf_check</code>。</div>
+<script src="./app.js"></script>
+</body>
+</html>

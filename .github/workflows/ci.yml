@@ -1,0 +1,54 @@
+# 记忆养成（memgrow）CI：push / PR 时跑全套静态检查与桩级测试
+# 真 AstrBot 冒烟可用 ASTRBOT_SRC=<源码>/astrbot 在本机跑 check_framework.py / test_real_api.py（依赖较重，不进主 CI）。
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "${{ matrix.python-version }}"
+      - name: 全套检查与测试（含千级基准）
+        run: sh run_checks.sh
+
+  framework-api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: AstrBotDevs/AstrBot
+          path: astrbot-src
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 对真实 AstrBot 源码做接口断言（失败=框架接口漂移，需适配插件）
+        run: ASTRBOT_SRC=astrbot-src/astrbot python3 tests/check_framework.py
+
+  real-api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: AstrBotDevs/AstrBot
+          path: astrbot-src
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 安装 AstrBot 依赖（失败不阻塞）
+        run: |
+          pip install -r astrbot-src/requirements.txt 2>/dev/null \
+            || pip install -e astrbot-src 2>/dev/null \
+            || echo "依赖安装失败，跳过 real-api"
+      - name: 用真实 astrbot 包跑导入与存储冒烟
+        run: |
+          python3 -c "import astrbot" 2>/dev/null || { echo "SKIP: astrbot 未安装成功"; exit 0; }
+          PYTHONPATH=astrbot-src python3 tests/test_real_api.py

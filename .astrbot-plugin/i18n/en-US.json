@@ -1,0 +1,165 @@
+{
+  "metadata": {
+    "display_name": "MemGrow · Local Memory & Persona",
+    "short_desc": "All-in-one memory, persona, diary, group chat and ops for AstrBot. Zero dependencies, fully local.",
+    "desc": "Facts grow, decay, dedup and become insights. One plugin ships long-term memory, user profiles, persona stabilization, diary, group-chat joining, backups and self-checks. All data stays local; zero third-party dependencies."
+  },
+  "config": {
+    "chatin_enable": {
+      "description": "Group chat joining (reply even without @)",
+      "hint": "Off by default; whitelist stays empty until you fill chatin_groups."
+    },
+    "chatin_relevance_enable": {
+      "description": "Relevance gate: stay silent on unrelated messages",
+      "hint": "Zero cost. Debug with /chatin_why."
+    },
+    "chatin_groups": {
+      "description": "Group IDs allowed to join (comma separated)"
+    },
+    "memory_recall_enable": {
+      "description": "Memory recall on trigger words"
+    },
+    "memory_recall_always": {
+      "description": "Run recall every turn"
+    },
+    "memory_embedding_enable": {
+      "description": "Semantic recall (needs an Embedding Provider)"
+    },
+    "memory_time_range_enable": {
+      "description": "Time-range recall for yesterday/last week etc."
+    },
+    "memory_links_enable": {
+      "description": "Co-occurrence graph for /memory_links"
+    },
+    "memory_auto_archive_enable": {
+      "description": "Auto-archive facts never hit for N days"
+    },
+    "memory_conf_threshold": {
+      "description": "Confidence floor for recall"
+    },
+    "diary_enable": {
+      "description": "Daily diary recording and summary"
+    },
+    "diary_handoff_enable": {
+      "description": "Write a handoff diary when context is nearly full"
+    },
+    "persona_enable": {
+      "description": "Persona stabilization patches"
+    },
+    "profile_inject_enable": {
+      "description": "Inject user profile blurb"
+    },
+    "mood_enable": {
+      "description": "Intent/emotion judgment on @ messages"
+    },
+    "reply_delay_enable": {
+      "description": "Random reply delay (1-3s)"
+    },
+    "antitemplate_enable": {
+      "description": "Anti-template: strip repeated openings/closings"
+    },
+    "reply_len_adapt_enable": {
+      "description": "Adapt reply length to message length"
+    },
+    "notify_enable": {
+      "description": "Low-noise notifications (diary/backup/review) to owner"
+    },
+    "notify_topics": {
+      "description": "Topic watch: notify when new evo facts hit these keywords"
+    },
+    "webui_write_enable": {
+      "description": "Panel direct-write (delete/archive/downrank/edit buttons)"
+    },
+    "entity_words": {
+      "description": "Entity words (names/things, comma separated) for /memory_rel"
+    },
+    "entity_llm_enable": {
+      "description": "LLM entity extraction with coreference resolution"
+    },
+    "lang": {
+      "description": "Reply language: zh / en"
+    },
+    "owner_ids": {
+      "description": "Owner QQ IDs (comma separated)"
+    },
+    "provider_id": {
+      "description": "Provider used for plugin-side model calls"
+    },
+    "evo_enable": {
+      "description": "Self-evolution: extract facts from conversations"
+    },
+    "inject_alloc": {
+      "description": "Injection budget mode: legacy / percent"
+    },
+    "session_summary_enable": {
+      "description": "Rolling per-session summary injected each turn"
+    },
+    "session_summary_rounds": {
+      "description": "Regenerate the session summary every N turns"
+    },
+    "session_summary_chars": {
+      "description": "Session summary length cap"
+    },
+    "stage_summary_enable": {
+      "description": "Inject a weekly stage summary for recent-time questions"
+    },
+    "memory_snapshots_enable": {
+      "description": "Daily fact snapshots for /memory_rollback"
+    },
+    "memory_embed_incremental": {
+      "description": "Embed new facts soon after they are written"
+    },
+    "tools_enable": {
+      "description": "Agent tools for the model"
+    },
+    "remind_enable": {
+      "description": "Reminders (single and recurring)"
+    },
+    "backup_enable": {
+      "description": "Daily backups with rotation"
+    },
+    "cmd_gate": {
+      "description": "Command permission mode"
+    },
+    "memory_sticky_minutes": {
+      "description": "Sticky recall window (minutes)"
+    },
+    "mood_timeout": {
+      "description": "Mood judgment timeout (seconds)"
+    },
+    "memory_embed_local_enable": {
+      "description": "Local embedding engine (fastembed / sentence-transformers) as fallback when no Embedding Provider is configured",
+      "hint": "Requires memory_embedding_enable; first use downloads ~100MB model."
+    },
+    "memory_rel_max_hops": {
+      "description": "Max hops for multi-hop relation query over co-occurrence graph (BFS)",
+      "hint": "2-3 is usually enough."
+    },
+    "memory_candidate_cap": {
+      "description": "Recall candidate cap by recent activity for large fact stores (0=unlimited)",
+      "hint": "Prevents hot words from blowing up candidates."
+    },
+    "backup_password": {
+      "description": "Backup encryption password: non-empty makes backups .enc files",
+      "hint": "Restore/import needs the same password; losing it voids backups."
+    },
+    "mood_care_material_enable": {
+      "description": "Inject a few of the user's top facts as care material when mood is clearly negative (off by default)"
+    },
+    "mood_conf_min": {
+      "description": "Minimum confidence required before injecting care material / strategies"
+    },
+    "diary_export_dir": {
+      "description": "Mirror diary markdown to this directory after each daily/weekly diary (empty = off)"
+    },
+    "memory_embed_local_force": {
+      "description": "Force-enable local embedding on Android/proot (known unstable; crash fuse still applies)"
+    },
+    "memory_embed_local_threads": {
+      "description": "Threads for the local embedding engine (phone: 1-2)"
+    }
+  },
+  "strings": {
+    "cmd_denied": "⛔ This command is for the owner or private chat only."
+  }
+}

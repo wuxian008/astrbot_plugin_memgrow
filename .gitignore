@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# 运行时数据（插件会自动生成）
+data/
+backups/
+*.db
+*.db-wal
+*.db-shm
+*.log
+status.json
+*.tmp
+*.zip
+
+# 系统/编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

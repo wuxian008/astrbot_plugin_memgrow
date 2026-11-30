@@ -1,0 +1,1050 @@
+{
+  "tz_offset_hours": {
+    "description": "【时间】时区偏移（北京=8）",
+    "type": "float",
+    "default": 8.0
+  },
+  "advanced_mode": {
+    "description": "【常用】显示高级配置项（默认折叠；打开后才会出现标【高级】的项）",
+    "type": "bool",
+    "default": false
+  },
+  "diary_enable": {
+    "description": "【常用】启用记录与每日总结（原模块见键名）",
+    "type": "bool",
+    "default": true
+  },
+  "diary_hour": {
+    "description": "【日记】几点总结（0-23）",
+    "type": "int",
+    "default": 6
+  },
+  "diary_minute": {
+    "description": "【日记】几分总结（0-59）",
+    "type": "int",
+    "default": 0
+  },
+  "diary_max_chars": {
+    "description": "【日记】单日送入总结的字数上限",
+    "type": "int",
+    "default": 20000,
+    "hint": "超出会截断较早的记录，避免超长日志烧钱。"
+  },
+  "diary_chunk_chars": {
+    "description": "【日记】分段总结：每段字数（超过就分段，0=不分段）",
+    "type": "int",
+    "default": 12000
+  },
+  "diary_max_chunks": {
+    "description": "【日记】最多分几段（防止超长日志烧钱）",
+    "type": "int",
+    "default": 4
+  },
+  "turns_keep_days": {
+    "description": "【日记】原始对话日志保留天数（0=不限）",
+    "type": "int",
+    "default": 180,
+    "hint": "0=永久保留。按月分文件清理。"
+  },
+  "diary_handoff_enable": {
+    "description": "【常用】上下文快满时写交接日记（上下文被重置后自动注入一次）（原模块见键名）",
+    "type": "bool",
+    "default": false,
+    "hint": "只做“快满时写、重置后读”的续命：快满用 diary_handoff_min_rounds 判定，写的是当天的对话摘要。"
+  },
+  "diary_handoff_min_rounds": {
+    "description": "【日记】上下文超过多少轮就写交接日记（0=关闭）",
+    "type": "int",
+    "default": 30
+  },
+  "diary_handoff_max_chars": {
+    "description": "【日记】交接日记注入上限（字）",
+    "type": "int",
+    "default": 800
+  },
+  "diary_handoff_hours": {
+    "description": "【日记】两篇交接日记之间最少间隔（小时）",
+    "type": "int",
+    "default": 6
+  },
+  "diary_private_only": {
+    "description": "【日记】群聊禁止用日记指令（建议开）",
+    "type": "bool",
+    "default": true
+  },
+  "diary_admin_ids": {
+    "description": "【日记】允许在群里查日记的 QQ 号，逗号分隔",
+    "type": "string",
+    "default": ""
+  },
+  "diary_sep_group": {
+    "description": "【日记】群聊是否单独成篇",
+    "type": "bool",
+    "default": false
+  },
+  "diary_weekly_enable": {
+    "description": "【日记】每周日生成一篇周记",
+    "type": "bool",
+    "default": false,
+    "hint": "额外 1 次模型调用，默认关。"
+  },
+  "diary_timeout": {
+    "description": "【日记】生成超时秒数（10-600，默认 120；模型慢时调大）",
+    "type": "int",
+    "default": 120
+  },
+  "antitemplate_enable": {
+    "description": "【常用】去掉与上一条重复的开头/结尾（原模块见键名）",
+    "type": "bool",
+    "default": false,
+    "hint": "流式输出下可能不生效；默认关。"
+  },
+  "reply_delay_enable": {
+    "description": "【常用】发送前随机延迟，更像真人（原模块见键名）",
+    "type": "bool",
+    "default": true
+  },
+  "reply_delay_min_ms": {
+    "description": "【回复】最小延迟（毫秒）",
+    "type": "int",
+    "default": 1000
+  },
+  "reply_delay_max_ms": {
+    "description": "【回复】最大延迟（毫秒）",
+    "type": "int",
+    "default": 3000
+  },
+  "reply_len_adapt_enable": {
+    "description": "【常用】按用户消息长度控制回复字数（原模块见键名）",
+    "type": "bool",
+    "default": true
+  },
+  "reply_delay_len_scale": {
+    "description": "【回复】延迟按回复长度缩放（长回复更慢）",
+    "type": "bool",
+    "default": true,
+    "hint": "短回复约 0.4 倍，长回复最多 2 倍（按 30 字为基准）"
+  },
+  "evo_enable": {
+    "description": "【常用】启用事实/偏好提取（原模块见键名）",
+    "type": "bool",
+    "default": true
+  },
+  "evo_rounds": {
+    "description": "【进化】至少多少轮才提取一次",
+    "type": "int",
+    "default": 40
+  },
+  "evo_hours": {
+    "description": "【进化】至少间隔多少小时才提取一次",
+    "type": "int",
+    "default": 24
+  },
+  "evo_max_facts": {
+    "description": "【高级】【进化】事实库上限（0=不限；默认 2 万，与「万级事实」的容量描述一致）",
+    "type": "int",
+    "default": 20000,
+    "hint": "0=无限制；超限时按权重淘汰。",
+    "condition": {
+      "advanced_mode": true
+    }
+  },
+  "evo_record_group": {
+    "description": "【进化】是否也从群聊提取事实（关=只学私聊）",
+    "type": "bool",
+    "default": true
+  },
+  "evo_from_episode": {
+    "description": "【进化】事实从日记节点派生（推荐；关=退回读原始对话）",
+    "type": "bool",
+    "default": true
+  },
+  "persona_enable": {
+    "description": "【常用】启用人格补丁注入（原模块见键名）",
+    "type": "bool",
+    "default": true
+  },
+  "persona_seed": {
+    "description": "【人格】初始人格文本（patch 为空时使用；重置也回到这里）",
+    "type": "text",
+    "default": ""
+  },
+  "persona_threshold": {
+    "description": "【人格】变化率阈值（%），低于不替换",
+    "type": "int",
+    "default": 10,
+    "hint": "0=任何变化都替换（默认 10%）。"
+  },
+  "persona_max_chars": {
+    "description": "【人格】补丁最大字数",
+    "type": "int",
+    "default": 400
+  },
+  "persona_history": {
+    "description": "【人格】保留历史版本数",
+    "type": "int",
+    "default": 5,
+    "hint": "0=无限制。"
+  },
+  "persona_version_keep": {
+    "description": "【人格】数据库里保留多少条版本（至少 5）",
+    "type": "int",
+    "default": 100
+  },
+  "persona_auto": {
+    "description": "【人格】是否由本插件自己生成候选（关掉则由进化模块提供）",
+    "type": "bool",
+    "default": true
+  },
+  "persona_daily_reminder": {
+    "description": "【人格】每天首轮注入一次人设摘要（后缀，约 200 token/天）",
+    "type": "bool",
+    "default": true
+  },
+  "persona_reminder_chars": {
+    "description": "【人格】人设摘要字数上限",
+    "type": "int",
+    "default": 200
+  },
+  "persona_intent_enable": {
+    "description": "【人格】启用意图累积（低成本演化）",
+    "type": "bool",
+    "default": true
+  },
+  "persona_intent_max": {
+    "description": "【人格】意图条数上限（0=无限制）",
+    "type": "int",
+    "default": 8
+  },
+  "persona_intent_decay": {
+    "description": "【人格】意图权重每日衰减率",
+    "type": "float",
+    "default": 0.012
+  },
+  "profile_inject_enable": {
+    "description": "【常用】每轮注入人物画像小字（≤60 字）（原模块见键名）",
+    "type": "bool",
+    "default": true
+  },
+  "persona_style_auto": {
+    "description": "【人格】每天最多一次，用累积证据更新 style 字段（关=只手动）",
+    "type": "bool",
+    "default": true
+  },
+  "persona_style_mode": {
+    "description": "【人格】style 生成方式",
+    "type": "string",
+    "default": "judge",
+    "options": [
+      "local",
+      "judge",
+      "judge_shadow"
+    ],
+    "labels": [
+      "本地规则",
+      "模型裁决",
+      "影子模式（不改）"
+    ],
+    "hint": "local=本地规则；judge=模型裁决；judge_shadow=只记日志不改。"
+  },
+  "persona_style_judge_provider": {
+    "description": "【人格】style 审核用 Provider ID（留空=当前会话模型）",
+    "type": "string",
+    "default": ""
+  },
+  "persona_style_judge_timeout": {
+    "description": "【人格】style 审核超时秒数",
+    "type": "int",
+    "default": 10
+  },
+  "persona_judge_enable": {
+    "description": "【人格】改用模型判断是否采纳候选（替代纯阈值）",
+    "type": "bool",
+    "default": true
+  },
+  "persona_judge_provider_id": {
+    "description": "【高级】【人格】审核用 Provider ID（留空=当前会话模型）",
+    "type": "string",
+    "default": "",
+    "condition": {
+      "advanced_mode": true
+    }
+  },
+  "persona_judge_timeout": {
+    "description": "【人格】审核超时秒数",
+    "type": "int",
+    "default": 8
+  },
+  "persona_judge_shadow": {
+    "description": "【人格】影子模式：只记日志不应用",
+    "type": "bool",
+    "default": false
+  },
+  "persona_judge_min_diff": {
+    "description": "【人格】进入模型判断的最低差异百分比",
+    "type": "float",
+    "default": 3
+  },
+  "persona_judge_max_growth": {
+    "description": "【人格】长度暴涨倍率上限，超过不自动应用",
+    "type": "float",
+    "default": 1.5
+  },
+  "chatin_enable": {
+    "description": "【常用】启用群聊接话（未@也按规则接）（原模块见键名）",
+    "type": "bool",
+    "default": false
+  },
+  "chatin_groups": {
+    "description": "【常用】允许接话的群号，逗号分隔（留空=不接话，必须显式填群号）（原模块见键名）",
+    "type": "string",
+    "default": ""
+  },
+  "chatin_keywords": {
+    "description": "【接话】触发关键词，逗号分隔（留空=只按概率）",
+    "type": "string",
+    "default": "怎么,为什么,是不是,有没有,推荐,怎么办"
+  },
+  "chatin_prob": {
+    "description": "【接话】每次接话概率（1-100）（0=不接话）",
+    "type": "int",
+    "default": 20
+  },
+  "chatin_cooldown": {
+    "description": "【接话】同群两次最小间隔（分钟）（0=无冷却）",
+    "type": "int",
+    "default": 15
+  },
+  "chatin_score_enable": {
+    "description": "【接话】用时机打分代替随机概率",
+    "type": "bool",
+    "default": true
+  },
+  "chatin_relevance_enable": {
+    "description": "【常用】相关度闸门：与话题/bot 不相关的消息不接（只判断不注入，零成本）（原模块见键名）",
+    "type": "bool",
+    "default": false
+  },
+  "chatin_relevance_threshold": {
+    "description": "【接话】相关度低于多少分就不接（0-100，用 /chatin_why 调试）",
+    "type": "int",
+    "default": 50
+  },
+  "chatin_relevance_judge": {
+    "description": "【接话】灰区小模型判读：相关度落在阈值附近的灰区消息默认沉默，交给便宜模型判读（相关话题后续可放行）",
+    "type": "bool",
+    "default": false
+  },
+  "chatin_relevance_judge_provider": {
+    "description": "【高级】【接话】灰区判读用的模型（留空=当前会话模型）",
+    "type": "string",
+    "default": "",
+    "condition": {
+      "advanced_mode": true
+    }
+  },
+  "chatin_relevance_judge_timeout": {
+    "description": "【接话】灰区判读超时（秒）",
+    "type": "float",
+    "default": 8.0
+  },
+  "chatin_score_threshold": {
+    "description": "【接话】接话分数阈值（0-100）",
+    "type": "int",
+    "default": 50
+  },
+  "chatin_social_enable": {
+    "description": "【接话】社会判断：两人快速对话/争吵时不插嘴",
+    "type": "bool",
+    "default": true
+  },
+  "chatin_daily": {
+    "description": "【接话】每群每天上限次数（0=不限次数，不是关闭）",
+    "type": "int",
+    "default": 8,
+    "hint": "0=无限制。"
+  },
+  "chatin_start_hour": {
+    "description": "【接话】允许接话起始小时",
+    "type": "int",
+    "default": 8
+  },
+  "chatin_end_hour": {
+    "description": "【接话】允许接话结束小时",
+    "type": "int",
+    "default": 24
+  },
+  "chatin_tag_sender": {
+    "description": "【接话】接话时标注发言者昵称（约 20 token/次）",
+    "type": "bool",
+    "default": true
+  },
+  "chatin_overrides": {
+    "description": "【接话】按群覆盖参数（JSON）",
+    "type": "text",
+    "default": "{}",
+    "hint": "示例：{\"群号\":{\"prob\":10,\"daily\":3,\"cooldown\":30}}"
+  },
+  "memory_time_range_enable": {
+    "description": "【常用】命中“昨天/上周/最近N天”等时间词时只在时间窗内召回（窗内无候选则回退正常召回）（原模块见键名）",
+    "type": "bool",
+    "default": false
+  },
+  "memory_recall_enable": {
+    "description": "【常用】命中关键词时召回相关事实（后缀注入，几十 token）（原模块见键名）",
+    "type": "bool",
+    "default": true
+  },
+  "memory_recall_words": {
+    "description": "【记忆】召回触发词，逗号分隔（开了「每轮都查」则忽略）",
+    "type": "string",
+    "default": "记得,上次,之前,我说过,我喜欢,我不喜欢,还记得"
+  },
+  "memory_recall_max": {
+    "description": "【记忆】最多召回几条事实",
+    "type": "int",
+    "default": 5
+  },
+  "memory_recall_chars": {
+    "description": "【记忆】召回内容字数上限",
+    "type": "int",
+    "default": 300
+  },
+  "memory_semantic_cap": {
+    "description": "【高级】【记忆】语义召回的向量候选上限（最近活跃的 N 条；0=全库）（0=不限）",
+    "type": "int",
+    "default": 1000,
+    "hint": "大库每轮全库余弦会变慢：默认只对「词面命中 + 最近活跃的 1000 条」算语义分，纯语义兜底在老事实上会变弱，0 可恢复全库。",
+    "condition": {
+      "advanced_mode": true
+    }
+  },
+  "memory_recall_engine": {
+    "description": "【高级】【记忆】召回候选引擎：auto=有 FTS5 时用全文索引+bigram 并集，fts=只用全文索引，legacy=只用 bigram",
+    "type": "string",
+    "default": "auto",
+    "hint": "FTS5 用 trigram 做 ≥3 字子串匹配；不可用时自动退回 bigram。",
+    "condition": {
+      "advanced_mode": true
+    }
+  },
+  "memory_mmr_enable": {
+    "description": "【记忆】MMR 去重：跳过与已召回几乎重复的事实",
+    "type": "bool",
+    "default": true
+  },
+  "memory_embed_timeout": {
+    "description": "【记忆】单次 embedding 超时（秒），语义召回冷启动预算",
+    "type": "float",
+    "default": 1.0
+  },
+  "memory_embed_wait": {
+    "description": "【高级】【记忆】语义召回是否等待 embedding 算完（off=零延迟，预取没算完本轮只用字面召回）",
+    "type": "bool",
+    "default": false,
+    "condition": {
+      "advanced_mode": true
+    }
+  },
+  "memory_dedup_enable": {
+    "description": "【记忆】每日维护时本地合并近重复事实（只动非显式事实，记录 conflicts.log）",
+    "type": "bool",
+    "default": true
+  },
+  "memory_dedup_sim": {
+    "description": "【记忆】近重复判定相似度阈值（0-1，越大越保守）",
+    "type": "float",
+    "default": 0.85
+  },
+  "bot_ignore_ids": {
+    "description": "【接话】其它 bot 的 QQ 号，逗号分隔；命中直接忽略该号消息（防两个 bot 互聊污染记忆/日记）",
+    "type": "string",
+    "default": ""
+  },
+  "memory_conflict_scan_enable": {
+    "description": "【记忆】每周本地扫描互相矛盾的事实，产出待审建议（不自动改数据，/memory_review 确认）",
+    "type": "bool",
+    "default": true
+  },
+  "memory_conflict_max_pairs": {
+    "type": "int",
+    "default": 50000,
+    "description": "【高级】【记忆】矛盾扫描最多比较多少对（大库防 O(n²) 卡死，0=用默认 5 万）",
+    "hint": "每对会做两次二字词集合运算；5 万对约 0.5 秒。",
+    "condition": {
+      "advanced_mode": true
+    }
+  },
+  "memory_conf_threshold": {
+    "description": "【高级】【常用】事实置信度阈值：低于此值的事实默认不召回（显式/手动事实置信度恒为1）（原模块见键名）",
+    "type": "float",
+    "default": 0.45,
+    "hint": "0=不按置信度过滤；低于阈值的事实默认不召回。",
+    "condition": {
+      "advanced_mode": true
+    }
+  },
+  "memory_snapshots_enable": {
+    "description": "【记忆】每日自动存事实快照（供 /memory_rollback 回滚）",
+    "type": "bool",
+    "default": true
+  },
+  "memory_snapshots_keep": {
+    "description": "【记忆】事实快照保留份数（最新 N 份，默认 14）",
+    "type": "int",
+    "default": 14
+  },
+  "memory_embed_incremental": {
+    "description": "【记忆】新事实入库后节流补向量（每 5 分钟最多一轮；开语义召回才需要）",
+    "type": "bool",
+    "default": false
+  },
+  "memory_auto_archive_enable": {
+    "description": "【常用】自动归档：长期从未被命中的旧事实移出热召回（不删除）（原模块见键名）",
+    "type": "bool",
+    "default": false
+  },
+  "memory_auto_archive_days": {
+    "description": "【记忆】自动归档：多少天没被命中就归档",
+    "type": "int",
+    "default": 60
+  },
+  "memory_links_enable": {
+    "description": "【常用】共现图谱：一起被召回的事实对自动加边（供 /memory_links 关系召回）（原模块见键名）",
+    "type": "bool",
+    "default": true
+  },
+  "session_summary_enable": {
+    "description": "【常用】会话滚动摘要：同会话最近对话自动压缩成摘要随轮注入（默认关）",
+    "type": "bool",
+    "default": false
+  },
+  "session_summary_rounds": {
+    "description": "【记忆】每多少轮重新生成一次会话摘要",
+    "type": "int",
+    "default": 10
+  },
+  "session_summary_chars": {
+    "description": "【记忆】会话摘要字数上限",
+    "type": "int",
+    "default": 300
+  },
+  "stage_summary_enable": {
+    "description": "【常用】阶段总结注入：问「最近/上周」时附上周记或近 7 天日记要点（默认关）",
+    "type": "bool",
+    "default": false
+  },
+  "entity_words": {
+    "description": "【常用】实体词表（人名/事物，逗号分隔）：出现在事实里就打实体标签，供 /memory_rel 多跳查询（原模块见键名）",
+    "type": "string",
+    "default": ""
+  },
+  "rel_words": {
+    "description": "【记忆】自定义关系词表（逗号分隔，扩充内置 22 个关系词，供 /memory_rel 打标签）",
+    "type": "string",
+    "default": ""
+  },
+  "entity_llm_enable": {
+    "description": "【常用】实体抽取模型化：后台用轻模型抽取人名/组织/事物补进标签（默认关，词表匹配照常）（原模块见键名）",
+    "type": "bool",
+    "default": false
+  },
+  "entity_llm_provider": {
+    "description": "【高级】【记忆】实体抽取用的模型（留空=当前会话模型）",
+    "type": "string",
+    "default": "",
+    "condition": {
+      "advanced_mode": true
+    }
+  },
+  "entity_llm_timeout": {
+    "description": "【记忆】实体抽取超时（秒）",
+    "type": "float",
+    "default": 8.0
+  },
+  "memory_recall_always": {
+    "description": "【常用】每轮都查索引，分数够就召回（不依赖触发词）（原模块见键名）",
+    "type": "bool",
+    "default": false
+  },
+  "memory_recall_scope_strict": {
+    "description": "【记忆】严格按会话隔离（群聊事实不召回进私聊）",
+    "type": "bool",
+    "default": false
+  },
+  "memory_user_isolation": {
+    "description": "【记忆】严格按人隔离：不召回别人的记忆（关=本人优先、别人降权）",
+    "type": "bool",
+    "default": false
+  },
+  "memory_umo_isolation": {
+    "description": "【记忆】按会话隔离：不在别的群/私聊召回本会话事实",
+    "type": "bool",
+    "default": true,
+    "hint": "空 umo 的全局事实不受影响；关掉则跨群共享"
+  },
+  "memory_retention_days": {
+    "description": "【高级】【记忆】事实保留天数（0=不限）",
+    "type": "int",
+    "default": 0,
+    "hint": "0=无限制；填天数则按权重淘汰过期未固定的事实。",
+    "condition": {
+      "advanced_mode": true
+    }
+  },
+  "memory_decay_per_day": {
+    "description": "【高级】【记忆】权重每日衰减率",
+    "type": "float",
+    "default": 0.012,
+    "hint": "0=不衰减；0.012 约一个月衰减到原来的 70%。",
+    "condition": {
+      "advanced_mode": true
+    }
+  },
+  "memory_sticky": {
+    "description": "【记忆】粘性召回：上轮召回后 5 分钟内继续沿用",
+    "type": "bool",
+    "default": true
+  },
+  "memory_sticky_minutes": {
+    "description": "【记忆】粘性时长（分钟，0=关闭）",
+    "type": "float",
+    "default": 5.0
+  },
+  "memory_keep_one_low": {
+    "description": "【记忆】召回时保底 1 条“低权重但强相关”",
+    "type": "bool",
+    "default": true
+  },
+  "memory_feedback_enable": {
+    "description": "【记忆】按“是否被回复引用”自动加减权重",
+    "type": "bool",
+    "default": true
+  },
+  "memory_explicit_enable": {
+    "description": "【记忆】聊天里说「记住：…」直接入库",
+    "type": "bool",
+    "default": true,
+    "hint": "说「忘掉：…」会删除包含该关键词的本人记忆"
+  },
+  "memory_redact_enable": {
+    "description": "【记忆】写入前脱敏手机号/证件号/卡号",
+    "type": "bool",
+    "default": true
+  },
+  "profile_auto_build_enable": {
+    "description": "【记忆】每月自动重建人物画像",
+    "type": "bool",
+    "default": true
+  },
+  "profile_build_batch": {
+    "description": "【画像】每晚自动画像最多构建几人（0=不限，按实际人数）",
+    "type": "int",
+    "default": 5
+  },
+  "memory_review_enable": {
+    "description": "【记忆】每周日生成整理建议",
+    "type": "bool",
+    "default": false,
+    "hint": "只出建议，/memory_review 确认后才改数据；默认关。"
+  },
+  "memory_embedding_enable": {
+    "description": "【高级】【常用】语义召回（原模块见键名）",
+    "type": "bool",
+    "default": false,
+    "hint": "需要框架先配置 Embedding Provider；默认关，没配会自动退回字面召回。",
+    "condition": {
+      "advanced_mode": true
+    }
+  },
+  "memory_embedding_provider": {
+    "description": "【高级】【记忆】语义召回用哪个 Embedding Provider",
+    "type": "string",
+    "default": "",
+    "hint": "填 Provider ID；留空=第一个可用的",
+    "condition": {
+      "advanced_mode": true
+    }
+  },
+  "owner_ids": {
+    "description": "【常用】主人的 QQ 号，逗号分隔（原模块见键名）",
+    "type": "string",
+    "default": ""
+  },
+  "remind_enable": {
+    "description": "【提醒】启用提醒功能（零 token，模板发送）",
+    "type": "bool",
+    "default": true
+  },
+  "remind_max": {
+    "description": "【提醒】最多同时挂多少条待触发",
+    "type": "int",
+    "default": 50
+  },
+  "backup_enable": {
+    "description": "【备份】每天自动备份 data 目录（默认 4 点）",
+    "type": "bool",
+    "default": true
+  },
+  "backup_hour": {
+    "description": "【备份】几点备份（0-23）",
+    "type": "int",
+    "default": 4
+  },
+  "backup_keep": {
+    "description": "【备份】保留最近几天（每天留最新一份，最新一天全留；0=不清理）",
+    "type": "int",
+    "default": 7
+  },
+  "backup_turns_days": {
+    "description": "【备份】原始日志保留天数",
+    "type": "int",
+    "default": 30,
+    "hint": "0=全部；只影响备份包里的 turns/，数据库仍全量。"
+  },
+  "backup_min_free_mb": {
+    "description": "【备份】磁盘剩余低于多少 MB 就跳过备份",
+    "type": "int",
+    "default": 200
+  },
+  "backup_path": {
+    "description": "【备份】备份目录（绝对路径，留空=插件内 data/backups）",
+    "type": "string",
+    "default": ""
+  },
+  "cmd_gate": {
+    "description": "【门禁】指令权限：off=不检查 / owner_in_group=白名单生效（默认，群和私聊都只认主人）/ owner=同上（兼容旧配置）",
+    "type": "string",
+    "default": "owner_in_group"
+  },
+  "cmd_gate_private": {
+    "description": "【门禁】私聊是否也要求是主人（关=私聊放行；主人白名单为空时一律拒绝）",
+    "type": "bool",
+    "default": true
+  },
+  "cmd_gate_public": {
+    "description": "【门禁】对所有人开放的指令（群、私聊都放行），逗号分隔",
+    "type": "string",
+    "default": "cf_check,cf_version"
+  },
+  "cmd_strip_at": {
+    "description": "【门禁】命令前自动剥离 @ 段（@机器人 /evo_run 也能识别）",
+    "type": "bool",
+    "default": true
+  },
+  "mood_enable": {
+    "description": "【常用】启用意图与情绪判读（被 @/唤醒时给回复提供临时参考）（原模块见键名）",
+    "type": "bool",
+    "default": false
+  },
+  "mood_emotions": {
+    "description": "【判读】情绪枚举词表（逗号分隔；规则表 mood_rules 的键应在此表内，扩展时同步加）",
+    "type": "string",
+    "default": "开心,生气,低落,焦虑,中性"
+  },
+  "mood_care_enable": {
+    "description": "【判读】温和情绪反应：判读连续 2 次命中负面规则时注入温和提示（默认关）",
+    "type": "bool",
+    "default": false
+  },
+  "mood_care_streak": {
+    "description": "【判读】温和反应：连续命中负面规则几次才触发（默认 2）",
+    "type": "int",
+    "default": 2
+  },
+  "mood_rules": {
+    "description": "【判读】情绪规则表（JSON：{\"生气\":{\"care\":true,\"hint\":\"...\"}}，覆盖/扩充内置负面集）",
+    "type": "string",
+    "default": ""
+  },
+  "mood_provider_id": {
+    "description": "【判读】判读专用 Provider ID（留空=当前会话模型）",
+    "type": "string",
+    "default": ""
+  },
+  "mood_timeout": {
+    "description": "【判读】判读超时秒数，超时跳过（模型忙时可放宽到 12-20）",
+    "type": "int",
+    "default": 12
+  },
+  "mood_confidence": {
+    "description": "【判读】最低置信度，低于此值不注入",
+    "type": "float",
+    "default": 0.7
+  },
+  "mood_shadow": {
+    "description": "【判读】影子模式：只记日志不注入（先跑一段对比效果）",
+    "type": "bool",
+    "default": false
+  },
+  "mood_history_rounds": {
+    "description": "【判读】带入上下文的轮数",
+    "type": "int",
+    "default": 6
+  },
+  "mood_max_chars": {
+    "description": "【判读】发给判读模型的上下文字数上限",
+    "type": "int",
+    "default": 1200
+  },
+  "mood_min_chars": {
+    "description": "【判读】被 @ 消息的最小字数，短于此不判读",
+    "type": "int",
+    "default": 2
+  },
+  "mood_min_inject": {
+    "description": "【判读】最低注入阈值，低于此不注入",
+    "type": "float",
+    "default": 0.4
+  },
+  "mood_shift_penalty": {
+    "description": "【判读】检测到情绪突变时的置信度扣减",
+    "type": "float",
+    "default": 0.3
+  },
+  "mood_shift_distance": {
+    "description": "【判读】判定情绪突变的最小距离（1-3）",
+    "type": "int",
+    "default": 2
+  },
+  "mood_conf_hist": {
+    "description": "【判读】写历史判读的最低置信度",
+    "type": "float",
+    "default": 0.5
+  },
+  "mood_hist_persist": {
+    "description": "【判读】持久化判读历史到 state.json",
+    "type": "bool",
+    "default": false
+  },
+  "topic_state_enable": {
+    "description": "【话题】维护当前话题，话题切换时注入一句",
+    "type": "bool",
+    "default": true
+  },
+  "provider_id": {
+    "description": "【高级】【常用】插件侧模型调用默认使用的提供商 ID（日记/进化/画像/判读等；留空=当前会话模型）",
+    "type": "string",
+    "default": "",
+    "condition": {
+      "advanced_mode": true
+    }
+  },
+  "check_minutes": {
+    "description": "【通用】后台检查间隔（分钟）",
+    "type": "int",
+    "default": 10
+  },
+  "llm_max_concurrency": {
+    "description": "【高级】【通用】插件侧模型调用并发上限",
+    "type": "int",
+    "default": 3,
+    "hint": "多群同时触发时限制同时调用数，避免 429；1-10，改完需重启插件生效",
+    "condition": {
+      "advanced_mode": true
+    }
+  },
+  "cache_alert_drop_pp": {
+    "description": "【通用】缓存命中率下降多少 pp 时告警",
+    "type": "int",
+    "default": 15
+  },
+  "cache_alert_min_input": {
+    "description": "【通用】告警所需的最小输入 token 数",
+    "type": "int",
+    "default": 1000
+  },
+  "inject_budget_chars": {
+    "description": "【高级】【注入】每轮临时注入的总字数预算（超了跳过记忆/判读等注入）",
+    "type": "int",
+    "default": 2000,
+    "condition": {
+      "advanced_mode": true
+    }
+  },
+  "reply_len_min": {
+    "description": "【回复】长度自适应的下限字数（默认 20；嫌短可调到 30-40）",
+    "type": "int",
+    "default": 20
+  },
+  "inject_alloc": {
+    "description": "【高级】【常用】预算分配：legacy=先到先得（旧行为）；percent=按权重分配，带单块上限、下限和截断（原模块见键名）",
+    "type": "string",
+    "default": "legacy",
+    "condition": {
+      "advanced_mode": true
+    }
+  },
+  "inject_weights": {
+    "description": "【高级】【注入】percent 模式的权重 JSON，留空用默认（记忆60/判读40）",
+    "type": "string",
+    "default": "{\"memory\":60,\"mood\":40}",
+    "condition": {
+      "advanced_mode": true
+    }
+  },
+  "inject_stats_enable": {
+    "description": "【注入】统计每轮各模块注入字数（0 token，/cf_status 查看）",
+    "type": "bool",
+    "default": true
+  },
+  "tools_enable": {
+    "description": "【工具】注册六个 Agent 工具",
+    "type": "bool",
+    "default": true,
+    "hint": "cf_tool_memory_search / cf_tool_diary_search / cf_tool_fact_add / cf_tool_memory_forget / cf_tool_memory_related / cf_tool_memory_rel。"
+  },
+  "tools_owner_only": {
+    "description": "【工具】仅主人可调用（强烈建议开）",
+    "type": "bool",
+    "default": true
+  },
+  "mood_fail_max": {
+    "description": "【判读】连续失败多少次后熔断（0=不熔断）",
+    "type": "int",
+    "default": 5,
+    "hint": "判读连续失败（如超时）达到该次数后暂停判读，避免每条消息都打一次失败调用。"
+  },
+  "mood_fail_cooldown": {
+    "description": "【判读】熔断冷却秒数",
+    "type": "int",
+    "default": 180,
+    "hint": "熔断期间的判读直接跳过，到期自动恢复。"
+  },
+  "prompts_override": {
+    "description": "【高级】【模型】提示词外置覆盖（JSON 对象，键名见 README 提示词表，留空=用内置）",
+    "type": "string",
+    "default": "",
+    "condition": {
+      "advanced_mode": true
+    }
+  },
+  "task_models": {
+    "description": "【高级】【模型】任务→模型路由表（JSON 对象，如 {\"mood\":\"prov_id\",\"diary\":\"prov_id\"}；任务名：mood/diary/weekly/evo/persona_judge/style_judge/entity_extract/profile/handoff/relevance_judge/memory_review）",
+    "type": "string",
+    "default": "",
+    "condition": {
+      "advanced_mode": true
+    }
+  },
+  "strings_override": {
+    "description": "【高级】【模型】回复文案外置覆盖（JSON 对象，键名见 README 文案表，留空=用内置）",
+    "type": "string",
+    "default": "",
+    "condition": {
+      "advanced_mode": true
+    }
+  },
+  "lang": {
+    "description": "【常用】回复语言（本版隐藏入口，保留 zh 兼容）",
+    "type": "string",
+    "default": "zh",
+    "invisible": true
+  },
+  "webui_write_enable": {
+    "description": "【面板】直连写（本版隐藏入口，面板默认只读）",
+    "type": "bool",
+    "default": false,
+    "invisible": true
+  },
+  "notify_enable": {
+    "description": "【常用】低打扰通知：日记/周记/交接日记生成时私聊提醒主人（默认关）（原模块见键名）",
+    "type": "bool",
+    "default": false
+  },
+  "notify_topics": {
+    "description": "【常用】话题提醒：evo 新事实命中这些关键词时提醒主人（逗号分隔，留空=不提醒，10 分钟限频）（原模块见键名）",
+    "type": "string",
+    "default": ""
+  },
+  "webui_admin_users": {
+    "description": "【面板】直连写白名单（面板登录用户名，逗号分隔；留空=登录面板即可写）",
+    "type": "string",
+    "default": "",
+    "invisible": true
+  },
+  "memory_embed_local_enable": {
+    "description": "【高级】【记忆】本地嵌入引擎（本版隐藏入口，代码保留；建议用外部 Embedding Provider）",
+    "type": "bool",
+    "default": false,
+    "hint": "需同时开启 memory_embedding_enable；配了外部 Provider 时仍优先外部。",
+    "invisible": true,
+    "condition": {
+      "advanced_mode": true
+    }
+  },
+  "memory_rel_max_hops": {
+    "description": "【高级】【记忆】关系多跳查询的最多跳数（沿共现边 BFS，2-3 跳通常够用）",
+    "type": "int",
+    "default": 2,
+    "condition": {
+      "advanced_mode": true
+    }
+  },
+  "memory_candidate_cap": {
+    "description": "【高级】【记忆】召回候选上限：按最近活跃度截断，防热门词在大库下撑爆（0=不限）",
+    "type": "int",
+    "default": 2000,
+    "condition": {
+      "advanced_mode": true
+    }
+  },
+  "backup_password": {
+    "description": "【高级】【备份】备份加密密码：非空时备份输出 .enc 加密文件；恢复/导入需同密码，密码丢失=备份作废",
+    "type": "string",
+    "default": "",
+    "condition": {
+      "advanced_mode": true
+    }
+  },
+  "memory_embed_local_threads": {
+    "description": "【高级】【记忆】本地嵌入引擎线程数（手机建议 1-2；线程过多易内存尖峰/原生崩溃）",
+    "type": "int",
+    "default": 2,
+    "invisible": true,
+    "condition": {
+      "advanced_mode": true
+    }
+  },
+  "memory_embed_local_force": {
+    "description": "【高级】【记忆】强制允许在 Android/proot 上启用本地嵌入（已知 onnxruntime 不稳定，崩溃会自动熔断）",
+    "type": "bool",
+    "default": false,
+    "invisible": true,
+    "condition": {
+      "advanced_mode": true
+    }
+  },
+  "diary_export_dir": {
+    "description": "【日记】日记自动镜像目录：成篇后把 md 复制到这里（如 /sdcard/Download/AstrBot/日记；留空=不自动导出）",
+    "type": "string",
+    "default": ""
+  },
+  "mood_care_material_enable": {
+    "description": "【判读】关心素材：情绪明确负面且置信度足够时，注入当前人的高权重/近期事实，让安慰更具体（默认关）",
+    "type": "bool",
+    "default": false
+  },
+  "mood_conf_min": {
+    "description": "【判读】注入策略/关心素材所需的最低置信度（低于此值只用普通判读，防误判）",
+    "type": "float",
+    "default": 0.6,
+    "hint": "0=不按置信度过滤（默认 0.6）。"
+  },
+  "memory_facts_mem_max": {
+    "description": "【高级】【记忆】内存窗口上限：只把最近活跃的 N 条事实留在内存，其余按需查库（0=不限；需 FTS5）",
+    "type": "int",
+    "default": 0,
+    "condition": {
+      "advanced_mode": true
+    }
+  },
+  "llm_hook_main_only": {
+    "description": "【高级】【注入】只处理主对话的 LLM 请求；关=也处理其它插件经 Agent 触发的请求",
+    "type": "bool",
+    "default": true,
+    "condition": {
+      "advanced_mode": true
+    }
+  }
+}
