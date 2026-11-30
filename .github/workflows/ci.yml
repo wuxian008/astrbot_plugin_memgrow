@@ -26,10 +26,11 @@ jobs:
         with:
           repository: AstrBotDevs/AstrBot
           path: astrbot-src
+          ref: v4.29.4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: 对真实 AstrBot 源码做接口断言（失败=框架接口漂移，需适配插件）
+      - name: 对真实 AstrBot 源码做接口断言（固定 v4.29.4；升级前先本地跑通）
         run: ASTRBOT_SRC=astrbot-src/astrbot python3 tests/check_framework.py
 
   real-api:
@@ -40,6 +41,7 @@ jobs:
         with:
           repository: AstrBotDevs/AstrBot
           path: astrbot-src
+          ref: v4.29.4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
