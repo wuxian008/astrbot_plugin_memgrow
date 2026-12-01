@@ -397,7 +397,7 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
                         and (not self._handoff_umo or self._handoff_umo == umo):
                     scope_h = f"handoff:{self._handoff_umo or umo}"
                     ep = self.store.get_episode("handoff", scope_h)
-                    if not ep and not self._handoff_umo:
+                    if not ep:
                         ep = self.store.get_episode("handoff", "handoff")
                     if ep and str(ep.get("summary") or "").strip():
                         limit = int(self.cfg.get("diary_handoff_max_chars", 800) or 800)
@@ -1884,6 +1884,40 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             return
         if not self.diary_cmd_allowed(event):
             yield event.plain_result("日记只能在私聊里看。")
+            return
+        _a = (day or "").strip().lower()
+        if _a in ("handoff", "交接", "交接日记", "handoff show"):
+            if not self.store:
+                yield event.plain_result("数据库未启用，交接日记不可用。")
+                return
+            _umo = getattr(event, "unified_msg_origin", "") or ""
+            _ep = (self.store.get_episode("handoff", f"handoff:{_umo}")
+                   or self.store.get_episode("handoff", "handoff"))
+            _diag = (f"待注入：{'是' if self._handoff_pending else '否'}"
+                     f"｜上下文：{self._ctx_lens.get(_umo, 0)} 条"
+                     f"｜会话：{_umo}")
+            if not _ep or not str(_ep.get("summary") or "").strip():
+                yield event.plain_result("没有交接日记。\n" + _diag)
+                return
+            yield event.plain_result(
+                f"交接日记（{_ep.get('day') or '?'}）：\n"
+                + str(_ep.get("summary") or "")[:1500]
+                + "\n\n" + _diag
+                + "\n强制注入：/diary handoff inject")
+            return
+        if _a in ("handoff inject", "交接注入", "inject"):
+            if not self.store:
+                yield event.plain_result("数据库未启用，交接日记不可用。")
+                return
+            _umo = getattr(event, "unified_msg_origin", "") or ""
+            _ep = (self.store.get_episode("handoff", f"handoff:{_umo}")
+                   or self.store.get_episode("handoff", "handoff"))
+            if not _ep or not str(_ep.get("summary") or "").strip():
+                yield event.plain_result("没有交接日记，无法注入。")
+                return
+            self._handoff_pending = True
+            self._handoff_umo = _umo
+            yield event.plain_result("已标记交接日记，下一条消息会注入。")
             return
         target = day.strip() or self._day(self._now() - timedelta(days=1))
         p = os.path.join(P.diary, f"{target}.md")

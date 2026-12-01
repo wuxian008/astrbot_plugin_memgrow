@@ -480,6 +480,21 @@ async def t_handoff_inject():
     check("注入一次后不再重复", p._handoff_pending is False)
 
 
+async def t_handoff_manual_view():
+    p = make_plugin(owner_ids="10001", diary_handoff_enable=True)
+    if not p.store:
+        check("交接日记查看（无 DB 跳过）", True)
+        return
+    umo = "qq:FriendMessage:10001"
+    p.store.put_episode("handoff", f"handoff:{umo}",
+                        "用户最近在聊旧项目", "{}")
+    out = await collect(p.c_diary(_pev(), "handoff"))
+    check("可手动查看交接日记", "旧项目" in out, out[:160])
+    out2 = await collect(p.c_diary(_pev(), "handoff inject"))
+    check("可手动标记注入交接", "已标记" in out2 and p._handoff_pending, out2)
+    p._handoff_pending = False
+
+
 async def t_handoff_rewrite_detect():
     p = make_plugin(owner_ids="10001")
     p._note_prefix(ProviderRequest("S", [1] * 12))
@@ -1731,6 +1746,7 @@ async def main():
     await t_backup_rotation()
     await t_time_window()
     await t_handoff_inject()
+    await t_handoff_manual_view()
     await t_handoff_rewrite_detect()
     await t_antitemplate_stream_hint()
     await t_memory_del()
