@@ -449,6 +449,15 @@ class AdminMixin:
                     if os.path.isdir(src):
                         dst = os.path.join(P.data, sub)
                         os.makedirs(dst, exist_ok=True)
+                        # 完整导入应还原到备份时点：日记/轮次里备份没有的旧文件
+                        # 不能继续留着，否则恢复旧库后仍会读到恢复后的日记。
+                        if sub in ("diaries", "turns"):
+                            for fn in os.listdir(dst):
+                                if fn.endswith((".md", ".jsonl")):
+                                    try:
+                                        os.remove(os.path.join(dst, fn))
+                                    except Exception:
+                                        pass
                         for fn in os.listdir(src):
                             os.replace(os.path.join(src, fn), os.path.join(dst, fn))
             finally:

@@ -1521,7 +1521,16 @@ async def t_full_import():
     p.store.add_fact("完整导入测试甲", "fact", "private", "t", "10001")
     p.facts = p.store.facts()
     p._rebuild_index()
+    pmod = sys.modules[p.__class__.__module__]
+    diary_dir = pmod.P.diary
+    os.makedirs(diary_dir, exist_ok=True)
+    old_diary = os.path.join(diary_dir, "2099-01-01.md")
+    new_diary = os.path.join(diary_dir, "2099-01-02.md")
+    open(old_diary, "w", encoding="utf-8").write("旧日记")
     out, _s, _k = await p.backup_now()
+    out2, _s2, _k2 = await p.backup_now()
+    check("同秒连续备份文件名不冲突", out and out2 and out != out2, (out, out2))
+    open(new_diary, "w", encoding="utf-8").write("新日记")
     p.store.add_fact("完整导入测试乙", "fact", "private", "t", "10001")
     p.facts = p.store.facts()
     p._rebuild_index()
@@ -1529,6 +1538,9 @@ async def t_full_import():
     texts = [f.get("text") for f in p.facts]
     check("完整导入回退新事实并提示重启",
           "完整导入测试乙" not in texts and "重启" in r, r[:120])
+    check("完整导入清理备份后新增的日记",
+          os.path.exists(old_diary) and not os.path.exists(new_diary),
+          (os.path.exists(old_diary), os.path.exists(new_diary)))
 
 
 # ---------------- 2.3.24 新增用例 ----------------

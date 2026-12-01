@@ -57,7 +57,11 @@ class OpsMixin:
             except Exception as e:
                 _err.hit("_backup_sync", e, warn=True)
                 pass
-            name = f"memgrow_{self._now().strftime('%Y%m%d_%H%M%S')}.zip"
+            stamp = self._now().strftime('%Y%m%d_%H%M%S')
+            name = f"memgrow_{stamp}.zip"
+            # 同一秒内连续备份（例如恢复前自动备份 + 手动备份）不能互相覆盖
+            if os.path.exists(os.path.join(path, name)):
+                name = f"memgrow_{stamp}_{time.time_ns() % 1000000:06d}.zip"
             out = os.path.join(path, name)
             tmp = f"{out}.{time.time_ns()}.tmp"
             keep_days = int(self.cfg.get("backup_turns_days", 30) or 0)
