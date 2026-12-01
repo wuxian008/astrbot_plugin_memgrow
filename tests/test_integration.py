@@ -485,6 +485,10 @@ async def t_handoff_rewrite_detect():
     p._note_prefix(ProviderRequest("S", [1] * 12))
     p._note_prefix(ProviderRequest("S", [1] * 4))
     check("上下文骤减标记交接待注入", p._handoff_pending is True)
+    p2 = make_plugin(owner_ids="10001")
+    p2._note_prefix(ProviderRequest("S", [1] * 3))
+    p2._note_prefix(ProviderRequest("S", [1] * 1))
+    check("小会话 /reset 也标记交接待注入", p2._handoff_pending is True)
 
 
 async def t_antitemplate_stream_hint():

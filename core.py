@@ -67,7 +67,7 @@ LITE_PLUGINS = {
     "astrbot_plugin_persona_stabilizer": ("人格", 4),
     "astrbot_plugin_chat_in_lite": ("接话", 1),
 }
-VERSION = "0.1.1"
+VERSION = "0.1.2"
 # 本版按需求隐藏入口（代码保留，方便以后恢复）
 PANEL_WRITE_ENABLED = False
 EMBED_TIMEOUT = 3.0

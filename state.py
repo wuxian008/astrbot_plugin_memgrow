@@ -360,7 +360,9 @@ class StateMixin:
 
             n = len(getattr(req, "contexts", []) or [])
             prev = int((getattr(self, "_ctx_lens", {}) or {}).get(umo, 0) or 0)
-            if prev and n < prev * 0.6 and prev >= 8:
+            # 小会话 /reset 后 contexts 会从 3 变成 1，旧逻辑要求 prev>=8
+            # 会漏掉，交接日记就不会注入；只要明显骤减就标记。
+            if prev and n < prev * 0.6:
                 self._ctx_rewrites += 1
                 if not self._handoff_pending:
                     # 保留第一个触发会话，避免后一个会话把待注入目标覆盖掉
