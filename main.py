@@ -505,6 +505,9 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
                 self._stat("self", len(sys_blk))
             if TextPart is not None and cur_blk and _budget_ok("self", cur_blk):
                 self._inject(req, "self", cur_blk, stat=True)
+            _res = self.self_dream_residue_text(event)
+            if TextPart is not None and _res and _budget_ok("self", _res):
+                self._inject(req, "self", _res, stat=True)
         except Exception as e:
             _err.hit("self_inject", e, warn=True)
 
@@ -2574,6 +2577,7 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
     _SET_SPEC = {
         "diary_enable": ("bool", None),
         "evo_enable": ("bool", None), "persona_enable": ("bool", None),
+        "dream_residue_enable": ("bool", None),
         "self_reflect_enable": ("bool", None),
         "self_reflect_hour": ("int", (0, 23)),
         "self_diary_update_enable": ("bool", None),

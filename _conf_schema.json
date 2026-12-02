@@ -671,6 +671,11 @@
     "type": "string",
     "default": ""
   },
+  "dream_residue_enable": {
+    "description": "【自我】让昨晚的梦只留下情绪底色（不传梦文本，默认关）",
+    "type": "bool",
+    "default": false
+  },
   "self_reflect_enable": {
     "description": "【自我】每天在后台做一次自我反思，只写 current（默认关）",
     "type": "bool",

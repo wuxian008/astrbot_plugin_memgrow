@@ -7,6 +7,7 @@
 
 import json
 import re
+import time
 
 from astrbot.api import logger
 from .core import _err
@@ -206,19 +207,54 @@ class SelfMixin:
             prompt = ("随机抽到两个与你有关的片段：\nA：" + a[:120] +
                       "\nB：" + b[:120] +
                       "\n写一句 20-80 字的、不服务于任何人的梦话或联想，"
-                      "不要建议、不要总结、不要提到这是梦。")
-            text = await self._llm(
+                      "不要建议、不要总结、不要提到这是梦。\n"
+                      "只输出 JSON：{\"dream\":\"那句梦话\","
+                      "\"residue\":\"平静|愉悦|焦虑|低落|怀念|好奇\"}。")
+            raw = await self._llm(
                 "dream", self._prompt("dream", prompt),
-                self._prompt("dream_sys", "你只写一句克制的短句。"),
+                self._prompt("dream_sys", "你只输出一行 JSON，不解释。"),
                 timeout=45, provider=prov)
-            text = (text or "").strip().replace("\n", " ")[:120]
+            data = self._parse_json(raw) or {}
+            text = str(data.get("dream") or raw or "").strip().replace("\n", " ")[:120]
+            residue = str(data.get("residue") or "平静").strip()
+            if residue not in ("平静", "愉悦", "焦虑", "低落", "怀念", "好奇"):
+                residue = "平静"
             if not text:
                 return "这次没做出梦。"
             sid = self.self_add("dream", text)
+            try:
+                self.store.set_meta("dream_residue", json.dumps(
+                    {"emotion": residue, "ts": time.time()}, ensure_ascii=False))
+            except Exception:
+                pass
             return f"梦 #{sid}：{text}" if sid else "这个梦重复了。"
         except Exception as e:
             _err.hit("self_dream", e, warn=True)
             return f"做梦失败：{e!r}"
+
+    def self_dream_residue_text(self, event=None) -> str:
+        """读取昨晚梦的情绪残留；只给主人/私聊，24 小时后失效，不传梦文本。"""
+        try:
+            if not bool(self.cfg.get("dream_residue_enable", False)):
+                return ""
+            if not self._self_can_inject(event):
+                return ""
+            raw = self.store.get_meta("dream_residue") if self.store else None
+            if not raw:
+                return ""
+            data = json.loads(raw)
+            ts = float(data.get("ts") or 0)
+            if not ts or time.time() - ts > 86400:
+                return ""
+            emo = str(data.get("emotion") or "").strip()
+            if not emo:
+                return ""
+            return ("<dream_residue>\n"
+                    f"[昨晚的梦只留下一点{emo}的底色；不要提梦，不要解释，"
+                    "只让语气略微受影响，不要改变事实。]\n</dream_residue>")
+        except Exception as e:
+            _err.hit("dream_residue", e, warn=False)
+            return ""
 
     async def self_reflect_once(self) -> str:
         """每日/手动反思：只生成一条 current，不碰 core/story。"""

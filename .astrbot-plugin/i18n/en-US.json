@@ -112,6 +112,9 @@
     "tools_enable": {
       "description": "Agent tools for the model"
     },
+    "dream_residue_enable": {
+      "description": "Let last night's dream leave only an emotional residue, never its text"
+    },
     "self_reflect_enable": {
       "description": "Run one background self-reflection per day; writes current only"
     },

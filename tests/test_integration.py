@@ -561,6 +561,25 @@ async def t_self_from_diary():
     p.store.conn.commit()
 
 
+async def t_dream_residue():
+    p = make_plugin(owner_ids="10001")
+    if not p.store:
+        check("梦残留（无 DB 跳过）", True)
+        return
+    p.cfg["dream_residue_enable"] = True
+    p.store.set_meta("dream_residue", json.dumps(
+        {"emotion": "焦虑", "ts": time.time()}, ensure_ascii=False))
+    txt = p.self_dream_residue_text(_pev("在吗"))
+    check("梦残留只给情绪", "焦虑" in txt and "不要提梦" in txt, txt)
+    ev2 = AstrMessageEvent("私聊", umo="qq:FriendMessage:20002", uid="20002", gid="")
+    check("梦残留不给非主人", p.self_dream_residue_text(ev2) == "")
+    p.store.set_meta("dream_residue", json.dumps(
+        {"emotion": "焦虑", "ts": time.time() - 90000}, ensure_ascii=False))
+    check("梦残留 24 小时后失效", p.self_dream_residue_text(_pev("在吗")) == "")
+    p.store.conn.execute("DELETE FROM meta WHERE key='dream_residue'")
+    p.store.conn.commit()
+
+
 async def t_self_reflect():
     p = make_plugin(owner_ids="10001")
     if not p.store:
@@ -1947,6 +1966,7 @@ async def main():
     await t_handoff_inject()
     await t_self_memory()
     await t_self_from_diary()
+    await t_dream_residue()
     await t_self_reflect()
     await t_self_history()
     await t_self_candidates()
