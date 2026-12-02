@@ -112,10 +112,15 @@ class SelfMixin:
             _err.hit("self_parts", e, warn=True)
             return "", ""
 
-    def self_conflict_hint(self, mood_block: str) -> str:
+    def self_conflict_hint(self, mood_block: str, event=None) -> str:
         """情绪与稳定自我冲突时，给一句“克制”而不是“发泄”的提示。"""
         try:
-            if not self.store or self.store.self_count("core") +                     self.store.self_count("story") <= 0:
+            if not self._self_can_inject(event):
+                return ""
+            if bool(self.cfg.get("mood_shadow", False)):
+                return ""   # 影子模式只记日志，不改变注入
+            if not self.store or self.store.self_count("core") + \
+                    self.store.self_count("story") <= 0:
                 return ""
             m = re.search(r"情绪：([^\s，,]+)", mood_block or "")
             c = re.search(r"置信度：([\d.]+)", mood_block or "")

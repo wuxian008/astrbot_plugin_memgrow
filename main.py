@@ -629,7 +629,12 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
                     logger.debug("[memgrow] 已注入意图情绪判读（预取）")
                     # 情绪与稳定自我冲突：克制，不发泄
                     try:
-                        _cf = self.self_conflict_hint(cached[0])
+                        _umo_cf = getattr(event, "unified_msg_origin", "") or ""
+                        _care_active = (bool(self.cfg.get("mood_care_enable", False))
+                                        and getattr(self, "_care_umo", "") == _umo_cf
+                                        and getattr(self, "_care_uid", "") == self._sender(event))
+                        _cf = "" if _care_active else self.self_conflict_hint(
+                            cached[0], event)
                         if _cf and _budget_ok("self", _cf):
                             self._inject(req, "self", _cf, stat=True)
                     except Exception as e:

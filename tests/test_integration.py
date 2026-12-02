@@ -586,6 +586,13 @@ async def t_self_conflict():
     check("冲突开关可关闭", p.self_conflict_hint(
         "<reading>情绪：愤怒 置信度：0.92</reading>") == "")
     p.cfg["self_conflict_enable"] = True
+    p.cfg["mood_shadow"] = True
+    check("影子模式不触发冲突", p.self_conflict_hint(
+        "<reading>情绪：愤怒 置信度：0.92</reading>") == "")
+    p.cfg["mood_shadow"] = False
+    ev_g = AstrMessageEvent("群里", umo="qq:GroupMessage:123", uid="20002", gid="123")
+    check("群聊非主人不触发冲突", p.self_conflict_hint(
+        "<reading>情绪：愤怒 置信度：0.92</reading>", ev_g) == "")
     lo = p.self_conflict_hint("<reading>情绪：愤怒 置信度：0.31</reading>")
     check("低置信不触发克制", lo == "", lo)
     p.store.conn.execute("DELETE FROM self_mem")
