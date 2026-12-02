@@ -1168,24 +1168,6 @@ async def t_strings_override():
 
 
 # ---------------- 2.3.15 新增用例 ----------------
-async def t_repeat_remind():
-    p = make_plugin(owner_ids="10001")
-    parsed = p._parse_remind("每周五 18:00 喝水")
-    check("每周提醒解析", parsed and parsed[2] == "weekday:4", parsed)
-    parsed2 = p._parse_remind("每天 08:00 早报")
-    check("每天提醒解析", parsed2 and parsed2[2] == "daily", parsed2)
-
-    async def ok_send(umo, text):
-        return True
-    p._send_chain = ok_send
-    r = {"id": 1, "umo": "", "at": time.time() - 10, "text": "喝水",
-         "done": False, "repeat": "daily", "tries": 0}
-    p.reminders = [r]
-    await p._fire_one(r)
-    check("周期提醒触发后重排不结束",
-          not r.get("done") and float(r.get("at") or 0) > time.time(), r)
-
-
 async def t_incr_index():
     p = make_plugin(owner_ids="10001")
     if not p.store:
@@ -1801,7 +1783,6 @@ async def main():
     await t_links_fallback()
     await t_profile_batch()
     await t_strings_override()
-    await t_repeat_remind()
     await t_incr_index()
     await t_graph_data()
     await t_correct_fallback_stale()

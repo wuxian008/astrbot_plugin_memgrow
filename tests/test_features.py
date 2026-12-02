@@ -460,8 +460,6 @@ def t_full_arg():
         out2 = await collect(p.c_cf_set(_pev("/cf_set chatin_enable off"),
                                         "chatin_enable"))
         check("截断参数能补全（/cf_set）", "chatin_enable" in out2, out2)
-        out3 = await collect(p.c_remind(_pev("/remind 20:30 喝水"), "20:30"))
-        check("截断参数能补全（/remind）", "喝水" in out3, out3)
         check("_full_arg 补全正确",
               p._full_arg(_pev("/cf_set chatin_enable off"), "cf_set", "chatin_enable")
               == "chatin_enable off")
@@ -1324,9 +1322,6 @@ def t_regressions_v2380():
               n2 == 2 and len(p2.store.facts(False)) == 2, n2)
 
         p3 = make_plugin(owner_ids="10001")
-        nxt = p3._next_repeat_future(time.time() - 5 * 86400, "daily")
-        check("周期提醒补跑不会连发", nxt > time.time() + 3600,
-              nxt - time.time())
         ok6 = p3._explicit_memory(_pev("不是，我今天加班"))
         check("「不是，」不再被当更正吞掉", ok6 is False)
 
@@ -1514,6 +1509,13 @@ def t_localemb_lock_reentrant():
     check("本地嵌入锁可重入（运行期）", ok)
 
 
+def t_compact_blanklines():
+    p = make_plugin(owner_ids="10001")
+    check("回复空行压缩", p._compact_blanklines("A\n\nB\n\n\nC") == "A\nB\nC")
+    check("代码块空行保留",
+          p._compact_blanklines("```\nA\n\nB\n```") == "```\nA\n\nB\n```")
+
+
 def t_snapshot_full_window():
     p = make_plugin(owner_ids="10001", memory_facts_mem_max=2)
     if not p.store:
@@ -1605,6 +1607,7 @@ def main():
     t_llm_hook_main_only()
     t_localemb_lock_reentrant()
     t_snapshot_full_window()
+    t_compact_blanklines()
     print(f"\n共 {len(fails)} 项失败")
     sys.exit(1 if fails else 0)
 

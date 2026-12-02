@@ -10,7 +10,7 @@
 5. 判读          mood_enable      意图情绪客观描述，结果留给下一轮参考
 6. 群聊接话      chatin_enable    未@也按规则接（命中后走正常对话链路）
 7. 门禁          cmd_gate         统一指令权限（群、私聊都认白名单）
-8. 提醒 / 备份 / 自检
+8. 备份 / 自检
 """
 
 import asyncio
@@ -98,8 +98,6 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
         # 日记
         self.diary_done = ""
         # 认主
-        # 提醒
-        self.reminders = []
         # 备份
         self.backup_day = ""
         self.backup_last = 0.0
@@ -336,9 +334,6 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
 
 
     # ================= 备份 =================
-
-
-    # ================= 提醒 =================
 
 
     # ================= 自我进化 =================
@@ -819,9 +814,6 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
                         self._last_bot_msg.clear()
             except Exception:
                 pass
-            if not bool(self.cfg.get("reply_delay_enable", True)) and \
-                    not bool(self.cfg.get("antitemplate_enable", False)):
-                return
             active = sum(1 for v in self._inflight.values()
                          if time.time() - v[1] < 180)
             res = event.get_result()
@@ -829,6 +821,22 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             plains = ([c for c in chain if c.__class__.__name__ == "Plain"]
                       if chain else [])
             text = "".join(str(getattr(c, "text", "") or "") for c in plains)
+            # 空行压缩不依赖延迟/反模板开关：任何普通回复都整理一次
+            _packed = self._compact_blanklines(text)
+            if _packed != text:
+                _first = True
+                for c in chain or []:
+                    if c.__class__.__name__ != "Plain":
+                        continue
+                    try:
+                        c.text = _packed if _first else ""
+                    except Exception:
+                        break
+                    _first = False
+                text = _packed
+            if not bool(self.cfg.get("reply_delay_enable", True)) and \
+                    not bool(self.cfg.get("antitemplate_enable", False)):
+                return
             if bool(self.cfg.get("reply_delay_enable", True)) and active <= 0:
                 try:
                     lo = int(self.cfg.get("reply_delay_min_ms", 1000) or 0)
@@ -849,7 +857,8 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             if not chain or not plains or len(text) < 12:
                 return
             umo = getattr(event, "unified_msg_origin", "") or ""
-            new = self._strip_repeat(text, self._last_reply.get(umo))
+            new = self._compact_blanklines(
+                self._strip_repeat(text, self._last_reply.get(umo)))
             self._last_reply[umo] = (new, time.time())
             if len(self._last_reply) > 50:
                 oldest = sorted(self._last_reply.items(), key=lambda kv: kv[1][1])[:10]
@@ -1006,14 +1015,6 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             # 无库时仍需每轮落 facts.json
             if not self.store or self._save_counter % 10 == 0:
                 self._save_facts()
-
-        # ---- 提醒检查（轻量）----
-        try:
-            if bool(self.cfg.get("remind_enable", True)):
-                self._fire_reminders()
-        except Exception as e:
-            _err.hit("on_llm_response", e, warn=True)
-            pass
 
     @filter.event_message_type(_GROUP_ET)
     async def on_group_message(self, event: AstrMessageEvent):
@@ -1394,7 +1395,6 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
         lines.append(f"进化：{'开' if self.cfg.get('evo_enable', True) else '关'}｜{_fact_total} 条事实｜{self.evo_rounds}/{self.cfg.get('evo_rounds', 40)} 轮")
         lines.append(f"人格：{'开' if self.cfg.get('persona_enable', True) else '关'}｜{len(self.patch)} 字｜历史 {len(self.p_history)} 版")
         lines.append(f"接话：{'开' if self.cfg.get('chatin_enable', False) else '关'}｜概率 {self.cfg.get('chatin_prob', 20)}%")
-        pending = len([r for r in self.reminders if not r.get("done")])
         if self.store:
             st_db = self._db_stats()
             arch_n = self.store.count_archived() if self.store else 0
@@ -1493,7 +1493,6 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             lines.append(f"框架：AstrBot {fw}")
         except Exception:
             pass
-        lines.append(f"提醒：{pending} 条待触发")
         bt = datetime.fromtimestamp(self.backup_last, self._tz()).strftime("%m-%d %H:%M") if self.backup_last else "从未"
         lines.append(f"备份：上次 {bt}｜v{VERSION}")
         self._write_status_file()
@@ -1570,7 +1569,7 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             return
         yield event.plain_result(
             f"记忆养成 v{VERSION}\n"
-            "模块：日记/进化/人格/记忆/判读/接话/认主/自检/备份/提醒/冲突/门禁")
+            "模块：日记/进化/人格/记忆/判读/接话/认主/自检/备份/冲突/门禁")
 
     @filter.command("cf_help")
     async def c_help(self, event: AstrMessageEvent, arg: str = ""):
@@ -1595,7 +1594,6 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             "/diary ｜ /diary_write —— 看 / 生成日记",
             "/diary_list ｜ /diary_search ｜ /diary_export —— 列表 / 搜索 / 导出",
             "/evo_status ｜ /evo_run —— 进化状态 / 立即提取",
-            "/remind 20:30 内容 —— 设置提醒",
             "/cf_backup ｜ /cf_restore list —— 备份 / 恢复",
             "/cf_repair —— 数据库坏了时一键重建并从备份恢复",
             "/cf_preset phone —— 手机挂机省钱预设（关语义/判读/实体）",
@@ -1615,7 +1613,6 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             "/cf_restore ｜ /cf_import ｜ /cf_export —— 备份恢复 / 完整导入导出",
             "/cf_recall_test 一句话 ｜ /chatin_why ｜ /mood_why —— 调试",
             "/cf_cache ｜ /cf_conflicts —— 缓存诊断 / 冲突记录",
-            "/remind_list ｜ /remind_cancel —— 提醒管理",
             "/chat_in_status —— 接话记录",
             "/cf_bot_ignore —— 忽略其它 bot（防互聊污染）",
             "/cf_providers —— 列出框架里真实可用的提供商 ID",
@@ -1817,64 +1814,6 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
                 _err.hit("c_conflicts", e, warn=True)
                 pass
         yield event.plain_result("\n".join(out))
-
-    @filter.command("cf_remind", alias={"remind"})
-    async def c_remind(self, event: AstrMessageEvent, arg: str = ""):
-        if not self._cmd_allowed(event, "remind"):
-            yield event.plain_result(self._t("cmd_denied", "⚿ 该指令仅限私聊或主人使用。"))
-            return
-        if not bool(self.cfg.get("remind_enable", True)):
-            yield event.plain_result("提醒功能未启用。")
-            return
-        parsed = self._parse_remind(self._full_arg(event, "remind", arg))
-        if not parsed:
-            yield event.plain_result("用法：/remind 20:30 内容｜30分钟后 内容｜每天 08:00 内容｜每周五 18:00 内容")
-            return
-        at, text, repeat = parsed
-        if len([r for r in self.reminders if not r.get("done")]) >= int(
-                self.cfg.get("remind_max", 50) or 50):
-            yield event.plain_result("待触发提醒太多，先 /remind_list 清理。")
-            return
-        rid = int(time.time() * 1000)
-        self.reminders.append({
-            "id": rid,
-            "umo": getattr(event, "unified_msg_origin", ""),
-            "at": at, "text": text, "done": False,
-            "repeat": repeat or "",
-        })
-        self._save_state()
-        t = datetime.fromtimestamp(at, self._tz())
-        rpt = "（每天）" if repeat == "daily" else ("（每周）" if repeat.startswith("weekday:") else "")
-        yield event.plain_result(f"已设提醒 #{rid}：{t.strftime('%m-%d %H:%M')}「{text}」{rpt}")
-
-    @filter.command("cf_remind_list", alias={"remind_list"})
-    async def c_remind_list(self, event: AstrMessageEvent):
-        if not self._cmd_allowed(event, "remind_list"):
-            yield event.plain_result(self._t("cmd_denied", "⚿ 该指令仅限私聊或主人使用。"))
-            return
-        pending = [r for r in self.reminders if not r.get("done")]
-        if not pending:
-            yield event.plain_result("没有待触发的提醒。")
-            return
-        lines = ["待触发提醒（🔁=周期）"]
-        for r in pending:
-            t = datetime.fromtimestamp(float(r.get("at", 0)), self._tz())
-            mark = "🔁" if r.get("repeat") else ""
-            lines.append(f"#{r.get('id')} {mark}{t.strftime('%m-%d %H:%M')}「{r.get('text','')}」")
-        yield event.plain_result("\n".join(lines))
-
-    @filter.command("cf_remind_cancel", alias={"remind_cancel"})
-    async def c_remind_cancel(self, event: AstrMessageEvent, rid: int = 0):
-        if not self._cmd_allowed(event, "remind_cancel"):
-            yield event.plain_result(self._t("cmd_denied", "⚿ 该指令仅限私聊或主人使用。"))
-            return
-        if not rid:
-            yield event.plain_result("用法：/remind_cancel 提醒编号")
-            return
-        before = len(self.reminders)
-        self.reminders = [r for r in self.reminders if int(r.get("id", 0)) != int(rid)]
-        self._save_state()
-        yield event.plain_result(f"已取消 #{rid}" if len(self.reminders) < before else f"没找到 #{rid}")
 
     # ---- 日记 ----
     @filter.command("cf_diary", alias={"diary"})

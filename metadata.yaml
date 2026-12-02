@@ -2,7 +2,7 @@ name: astrbot_plugin_memgrow
 display_name: 记忆养成 · 本地人格与记忆
 short_desc: AstrBot 本地记忆、人格、日记、接话与备份恢复一体化插件，零第三方依赖
 desc: 记忆养成｜本地记忆、人格、日记、进化与接话；零第三方依赖。事实会成长、衰减、去重并形成洞察，数据全部留在本机。
-version: 0.1.3
+version: 0.1.4
 author: dsh
 repo: https://github.com/wuxian008/astrbot_plugin_memgrow
 astrbot_version: ">=4.25.0"

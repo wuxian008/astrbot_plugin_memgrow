@@ -75,7 +75,6 @@ async def main():
         ("c_memory", ["7"]),
         ("c_cf_set", ["chatin_enable off"]),
         ("c_cf_set", ["backup_password 冒烟密码"]),
-        ("c_remind", ["20:30 冒烟提醒"]),
         ("c_profile", ["note 10001 冒烟画像"]),
         ("c_profile", ["rel 朋友"]),
         ("c_cf_repair", ["dry-run"]),

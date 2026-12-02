@@ -356,6 +356,17 @@ class ChatMixin:
         self.chat_in[gid] = rec
         self._save_state_soon()
 
+    def _compact_blanklines(self, text: str) -> str:
+        """发送前压缩空行：段落之间只留一个换行，代码块原样保留。"""
+        try:
+            if not text or "```" in text:
+                return text
+            text = re.sub(r"[ \t]+\n", "\n", text)
+            text = re.sub(r"\n{2,}", "\n", text)
+            return text.strip()
+        except Exception:
+            return text
+
     def _strip_repeat(self, text: str, prev):
         try:
             if not prev:

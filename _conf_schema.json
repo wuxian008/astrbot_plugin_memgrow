@@ -671,16 +671,6 @@
     "type": "string",
     "default": ""
   },
-  "remind_enable": {
-    "description": "【提醒】启用提醒功能（零 token，模板发送）",
-    "type": "bool",
-    "default": true
-  },
-  "remind_max": {
-    "description": "【提醒】最多同时挂多少条待触发",
-    "type": "int",
-    "default": 50
-  },
   "backup_enable": {
     "description": "【备份】每天自动备份 data 目录（默认 4 点）",
     "type": "bool",

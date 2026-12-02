@@ -149,7 +149,6 @@ class StateMixin:
                 "chatin": bool(self.cfg.get("chatin_enable", False)),
                 "memory": bool(self.cfg.get("memory_recall_enable", True)),
                 "mood": bool(self.cfg.get("mood_enable", False)),
-                "remind": bool(self.cfg.get("remind_enable", True)),
                 "backup": bool(self.cfg.get("backup_enable", True)),
                 "tools": bool(self.cfg.get("tools_enable", True)),
                 "review": bool(self.cfg.get("memory_review_enable", False)),
@@ -556,9 +555,6 @@ class StateMixin:
         self.p_last = self._st_float(st.get("p_last"))
         self.chat_in = self._st_dict(st.get("chat_in"))
         self._mood_hist = self._st_dict(st.get("mood_hist"))
-        self.reminders = [{k: v for k, v in r.items() if k != "firing"}
-                          for r in self._st_list(st.get("reminders"))
-                          if isinstance(r, dict) and not r.get("done")][-50:]
         self.backup_last = self._st_float(st.get("backup_last"))
         self.diary_done = self._st_str(st.get("diary_done"))
         self.backup_day = self._st_str(st.get("backup_day"))
@@ -732,7 +728,7 @@ class StateMixin:
         self._rebuild_index()
 
     def _reload_all(self):
-        """恢复/导入/自愈后重载内存态（事实 + 人格 + 提醒等）。
+        """恢复/导入/自愈后重载内存态（事实 + 人格等）。
 
         `_load_all` 是给启动路径写的，这里包一层：出问题至少把事实重载回来，
         不能让面板/命令继续拿旧 id 操作新库。
@@ -836,8 +832,6 @@ class StateMixin:
                 "p_last": self.p_last,
                 "chat_in": self.chat_in,
                 "mood_hist": (self._mood_hist if bool(self.cfg.get("mood_hist_persist", False)) else {}),
-                "reminders": [{k: v for k, v in r.items() if k != "firing"}
-                              for r in self.reminders if not r.get("done")][-50:],
                 "backup_last": self.backup_last,
                 "diary_done": self.diary_done,
                 "backup_day": self.backup_day,

@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
-"""LLM 调用 / 注入分配 / 状态 / 备份 / 提醒 / 后台循环（CacheFirst 的一部分，由 main.py 混入）。"""
+"""LLM 调用 / 注入分配 / 状态 / 备份 / 后台循环（CacheFirst 的一部分，由 main.py 混入）。"""
 
 import asyncio
+from datetime import timedelta
 import os
 import re
 import shutil
 import time
 import zipfile
-from datetime import datetime, timedelta
 from astrbot.api import logger
 from . import paths as P
 from . import backup_crypto
@@ -19,7 +19,7 @@ from .core import (
 
 class OpsMixin:
     async def _send_chain(self, umo: str, text: str) -> bool:
-        """主动发送纯文本到指定会话（提醒 / 通知 / 告警共用）。返回是否成功。"""
+        """主动发送纯文本到指定会话（通知 / 告警共用）。返回是否成功。"""
         body = str(text or "")
         if not umo or not body.strip():
             return False
@@ -176,155 +176,6 @@ class OpsMixin:
                 pass
             logger.warning(f"[memgrow] 备份失败: {e!r}")
             return None, 0, 0
-
-    _WEEKDAYS = {"一": 0, "二": 1, "三": 2, "四": 3, "五": 4, "六": 5, "日": 6, "天": 6}
-
-    def _parse_remind(self, arg: str):
-        """解析提醒，返回 (触发时间戳, 内容, 周期) —— 周期为 ""/"daily"/"weekday:N"。"""
-        arg = (arg or "").strip()
-        now = self._now()
-        m = re.match(r"(每周|每天)\s*(?:([一二三四五六日天])\s*)?(\d{1,2}):(\d{2})\s*(.*)", arg)
-        if m:
-            kind, wd, text = m.group(1), m.group(2), m.group(5).strip()
-            h, mi = int(m.group(3)), int(m.group(4))
-            if not text or not (0 <= h <= 23 and 0 <= mi <= 59):
-                return None
-            if kind == "每周" and not wd:
-                return None
-            if kind == "每天":
-                t = now.replace(hour=h, minute=mi, second=0, microsecond=0)
-                if t <= now:
-                    t = t + timedelta(days=1)
-                return t.timestamp(), text, "daily"
-            target = (self._WEEKDAYS[wd] - now.weekday()) % 7
-            cand = (now + timedelta(days=target)).replace(
-                hour=h, minute=mi, second=0, microsecond=0)
-            if cand <= now:
-                cand = cand + timedelta(days=7)
-            return cand.timestamp(), text, f"weekday:{self._WEEKDAYS[wd]}"
-        m = re.match(r"(\d{1,2}):(\d{2})\s*(.*)", arg)
-        if m:
-            h, mi = int(m.group(1)), int(m.group(2))
-            text = m.group(3).strip()
-            if not text or not (0 <= h <= 23 and 0 <= mi <= 59):
-                return None
-            t = now.replace(hour=h, minute=mi, second=0, microsecond=0)
-            if t <= now:
-                t = t + timedelta(days=1)
-            return t.timestamp(), text, ""
-        for pat, mult in ((r"(\d+)\s*分钟?后\s*(.*)", 60),
-                          (r"(\d+)\s*小时(?:钟)?后?\s*(.*)", 3600),
-                          (r"(\d+)\s*天后?\s*(.*)", 86400)):
-            m = re.match(pat, arg)
-            if m:
-                text = m.group(2).strip()
-                if not text:
-                    return None
-                return time.time() + int(m.group(1)) * mult, text, ""
-        return None
-
-    def _next_repeat_at(self, prev: float, repeat: str) -> float:
-        """周期提醒触发后的下一次时间：daily +1 天；weekday:N +7 天（保持原时刻）。"""
-        if not repeat:
-            return 0.0
-        try:
-            dt = datetime.fromtimestamp(float(prev or 0), self._tz())
-        except Exception:
-            dt = self._now()
-        if repeat == "daily":
-            return (dt + timedelta(days=1)).timestamp()
-        if repeat.startswith("weekday:"):
-            return (dt + timedelta(days=7)).timestamp()
-        return 0.0
-
-    def _next_repeat_future(self, prev: float, repeat: str) -> float:
-        """周期提醒的「下一个未来时刻」：停机补跑时直接跳到最近一次未来，不连发。"""
-        nxt = self._next_repeat_at(prev, repeat)
-        if not nxt:
-            return 0.0
-        now = time.time()
-        tries = 0
-        while nxt <= now and tries < 5000:
-            nxt = self._next_repeat_at(nxt, repeat)
-            tries += 1
-            if not nxt:
-                return 0.0
-        return nxt
-
-    async def _fire_one(self, r):
-        try:
-            ok = await self._send_chain(r.get("umo", ""),
-                                        f"⏰ 提醒：{r.get('text', '')}")
-            if ok:
-                r["tries"] = 0
-                r.pop("retry_at", None)
-                repeat = r.get("repeat") or ""
-                rescheduled = False
-                if repeat:
-                    try:
-                        nxt = self._next_repeat_future(
-                            float(r.get("at", 0) or 0), repeat)
-                        if nxt:
-                            r["at"] = nxt
-                            rescheduled = True
-                    except Exception:
-                        pass
-                if not rescheduled:
-                    r["done"] = True
-                    self.reminders = [x for x in self.reminders if x is not r]
-            else:
-                tries = int(r.get("tries", 0)) + 1
-                r["tries"] = tries
-                repeat = r.get("repeat") or ""
-                if repeat:
-                    # 周期提醒不能因平台短暂断连被删：失败先退避重试，
-                    # 连续 3 次失败就跳到下一个周期（不补发、不连发）
-                    if tries >= 3:
-                        nxt = 0.0
-                        try:
-                            nxt = self._next_repeat_future(
-                                float(r.get("at", 0) or 0), repeat)
-                        except Exception:
-                            pass
-                        if nxt:
-                            r["at"] = nxt
-                            r["tries"] = 0
-                            r.pop("retry_at", None)
-                            self._log_event(
-                                f"周期提醒发送失败 3 次，已顺延到下一次：{r.get('text','')[:20]}")
-                        else:
-                            r["done"] = True
-                            self.reminders = [x for x in self.reminders if x is not r]
-                    else:
-                        r["retry_at"] = time.time() + 60 * tries
-                elif tries >= 3:
-                    r["done"] = True
-                    self.reminders = [x for x in self.reminders if x is not r]
-                    self._log_event(f"提醒发送失败 3 次，已停止：{r.get('text','')[:20]}")
-                    self._notify(
-                        f"⏰ 提醒「{str(r.get('text') or '')[:30]}」连续 3 次发送失败，已停止。")
-                else:
-                    r["retry_at"] = time.time() + 60 * tries
-        except Exception as e:
-            _err.hit("fire_reminder", e, warn=True)
-        finally:
-            r.pop("firing", None)   # 任何路径都清掉，避免这条提醒被永久跳过
-            self._save_state()
-
-    def _fire_reminders(self):
-        try:
-            now = time.time()
-            for r in list(self.reminders):
-                if r.get("done") or r.get("firing"):
-                    continue
-                if float(r.get("at", 0) or 0) > now:
-                    continue
-                if float(r.get("retry_at", 0) or 0) > now:
-                    continue
-                r["firing"] = True
-                self._spawn(self._fire_one(r))
-        except Exception as e:
-            logger.warning(f"[memgrow] 提醒触发失败: {e!r}")
 
     async def _backup_job(self):
         out, _size, _keep = await self.backup_now()
@@ -545,8 +396,6 @@ class OpsMixin:
             try:
                 await asyncio.sleep(60)
                 now = self._now()
-                if bool(self.cfg.get("remind_enable", True)):
-                    self._fire_reminders()
                 # 备份：到点补做，失败 10 分钟后再试
                 if bool(self.cfg.get("backup_enable", True)) and self.backup_day != self._day(now):
                     bh = int(self._cfg_f("backup_hour", 4))

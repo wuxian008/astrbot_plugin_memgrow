@@ -270,7 +270,7 @@ class GateMixin:
             add("ok" if TextPart is not None else "bad",
                 "TextPart: " + ("可用" if TextPart is not None else "不可用 → 所有后缀注入都会静默失效"))
             add("ok" if MessageChain is not None else "warn",
-                "MessageChain: " + ("可用" if MessageChain is not None else "不可用 → 提醒/直接回复可能发不出"))
+                "MessageChain: " + ("可用" if MessageChain is not None else "不可用 → 通知/直接回复可能发不出"))
             pid = str(self.cfg.get("provider_id") or "").strip()
             if pid:
                 try:
@@ -624,9 +624,6 @@ class GateMixin:
             if self.backup_last:
                 level, text, fix = self._backup_health()
                 add(level, text, fix)
-            if bool(self.cfg.get("remind_enable", True)):
-                pending = len([r for r in self.reminders if not r.get("done")])
-                add("ok", f"提醒: {pending} 条待触发")
             if bool(self.cfg.get("backup_enable", True)):
                 p = str(self.cfg.get("backup_path") or "").strip()
                 if p:

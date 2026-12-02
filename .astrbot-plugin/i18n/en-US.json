@@ -112,9 +112,6 @@
     "tools_enable": {
       "description": "Agent tools for the model"
     },
-    "remind_enable": {
-      "description": "Reminders (single and recurring)"
-    },
     "backup_enable": {
       "description": "Daily backups with rotation"
     },
