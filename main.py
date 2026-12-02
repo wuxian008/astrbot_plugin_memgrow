@@ -2398,9 +2398,16 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
                 return
             text = text.strip()[:120]
             sid = self.self_add(layer, text)
+            _warn = ""
+            if layer in ("core", "story"):
+                try:
+                    if self.store.self_count(layer) >= 5:
+                        _warn = "\n提示：该层已 ≥5 条，建议合并或删旧，避免身份层过重。"
+                except Exception:
+                    pass
             yield event.plain_result(
-                f"已写入{SELF_LABELS.get(layer, layer)} #{sid}：{text}" if sid
-                else "写入失败或重复。")
+                (f"已写入{SELF_LABELS.get(layer, layer)} #{sid}：{text}" if sid
+                 else "写入失败或重复。") + _warn)
             return
         if sub in ("edit", "del", "delete", "pin", "unpin"):
             if len(parts) < 2 or not parts[1].isdigit():
@@ -2542,6 +2549,8 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
     _SET_SPEC = {
         "diary_enable": ("bool", None),
         "evo_enable": ("bool", None), "persona_enable": ("bool", None),
+        "self_conflict_enable": ("bool", None),
+        "self_keep": ("int", (0, 500)),
         "mood_enable": ("bool", None),
         "mood_emotions": ("str", None),
         "mood_care_enable": ("bool", None),

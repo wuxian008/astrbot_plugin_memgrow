@@ -536,6 +536,11 @@ async def t_self_memory():
     check("梦层不进入自我注入", "dream" not in sys_d and "咖啡" not in sys_d + cur_d,
           sys_d + cur_d)
     check("自我列表能看到梦", "无意义梦" in p.self_list_text(), p.self_list_text()[:200])
+    p.cfg["self_keep"] = 2
+    for i in range(5):
+        p.self_add("dream", f"测试梦 {i}")
+    check("梦层按 self_keep 自动保留", p.store.self_count("dream") <= 2,
+          p.store.self_count("dream"))
 
 
 async def t_self_conflict():
@@ -546,6 +551,10 @@ async def t_self_conflict():
     p.store.self_add("core", "你不可以骂人")
     hi = p.self_conflict_hint("<reading>情绪：愤怒 置信度：0.92</reading>")
     check("强情绪触发自我克制", "克制" in hi and "愤怒" in hi and "不要撒谎" in hi, hi)
+    p.cfg["self_conflict_enable"] = False
+    check("冲突开关可关闭", p.self_conflict_hint(
+        "<reading>情绪：愤怒 置信度：0.92</reading>") == "")
+    p.cfg["self_conflict_enable"] = True
     lo = p.self_conflict_hint("<reading>情绪：愤怒 置信度：0.31</reading>")
     check("低置信不触发克制", lo == "", lo)
     p.store.conn.execute("DELETE FROM self_mem")

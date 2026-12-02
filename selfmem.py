@@ -121,6 +121,8 @@ class SelfMixin:
             c = re.search(r"置信度：([\d.]+)", mood_block or "")
             emo = m.group(1) if m else ""
             conf = float(c.group(1)) if c else 0.0
+            if not bool(self.cfg.get("self_conflict_enable", True)):
+                return ""
             threshold = float(self.cfg.get("mood_conf_min", 0.6) or 0.6)
             neg = {"愤怒", "生气", "难过", "焦虑", "委屈", "烦躁", "伤心", "厌恶", "恐惧"}
             if not emo or conf < threshold or emo not in neg:
@@ -207,7 +209,7 @@ class SelfMixin:
             text = (text or "").strip().replace("\n", " ")[:120]
             if not text:
                 return "这次没做出梦。"
-            sid = self.store.self_add("dream", text)
+            sid = self.self_add("dream", text)
             return f"梦 #{sid}：{text}" if sid else "这个梦重复了。"
         except Exception as e:
             _err.hit("self_dream", e, warn=True)
@@ -216,7 +218,13 @@ class SelfMixin:
     def self_add(self, layer: str, text: str):
         if not self.store:
             return None
-        return self.store.self_add(layer, text)
+        sid = self.store.self_add(layer, text)
+        if layer in ("current", "dream"):
+            try:
+                self.store.self_trim(layer, int(self.cfg.get("self_keep", 30) or 30))
+            except Exception:
+                pass
+        return sid
 
     def self_edit(self, sid: int, text: str) -> bool:
         return bool(self.store and self.store.self_update(int(sid), text=text))

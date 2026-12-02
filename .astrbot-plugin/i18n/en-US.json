@@ -112,6 +112,12 @@
     "tools_enable": {
       "description": "Agent tools for the model"
     },
+    "self_conflict_enable": {
+      "description": "Restraint hint when strong emotion conflicts with core self"
+    },
+    "self_keep": {
+      "description": "Keep recent current/dream self entries per layer (0 = no cleanup)"
+    },
     "backup_enable": {
       "description": "Daily backups with rotation"
     },

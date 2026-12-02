@@ -352,6 +352,23 @@ class Store:
         self.conn.commit()
         return cur.rowcount > 0
 
+    def self_trim(self, layer: str, keep: int) -> int:
+        """只保留某层最近 keep 条非 pinned 记录，返回删除数。"""
+        keep = int(keep or 0)
+        if keep <= 0:
+            return 0
+        try:
+            cur = self.conn.execute(
+                "DELETE FROM self_mem WHERE id IN ("
+                "SELECT id FROM self_mem WHERE layer=? AND pinned=0 "
+                "ORDER BY updated DESC, id DESC LIMIT -1 OFFSET ?)",
+                (layer, keep))
+            self.conn.commit()
+            return int(cur.rowcount or 0)
+        except Exception as e:
+            _err.hit("self_trim", e, warn=False)
+            return 0
+
     def self_count(self, layer: str = "") -> int:
         if layer:
             row = self.conn.execute(

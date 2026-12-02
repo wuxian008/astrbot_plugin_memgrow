@@ -33,7 +33,8 @@ src = MAIN.read_text(encoding="utf-8")
 modules_src = src
 for sub in ("paths.py", "core.py", "store.py", "memory.py",
             "persona.py", "diary.py", "chat.py", "ops.py",
-            "state.py", "llm.py", "gate.py", "admin.py", "mood.py"):
+            "state.py", "llm.py", "gate.py", "admin.py", "mood.py",
+            "selfmem.py"):
     p = ROOT / sub
     if p.exists():
         modules_src += "\n" + p.read_text(encoding="utf-8")

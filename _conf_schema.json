@@ -671,6 +671,16 @@
     "type": "string",
     "default": ""
   },
+  "self_conflict_enable": {
+    "description": "【自我】情绪与稳定自我冲突时注入克制提示（关闭=不压情绪）",
+    "type": "bool",
+    "default": true
+  },
+  "self_keep": {
+    "description": "【自我】current/dream 每层保留最近几条（0=不自动清理）",
+    "type": "int",
+    "default": 30
+  },
   "backup_enable": {
     "description": "【备份】每天自动备份 data 目录（默认 4 点）",
     "type": "bool",
