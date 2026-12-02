@@ -480,6 +480,46 @@ async def t_handoff_inject():
     check("注入一次后不再重复", p._handoff_pending is False)
 
 
+async def t_handoff_persona_restore():
+    p = make_plugin(owner_ids="10001", diary_handoff_enable=True)
+    if not p.store:
+        check("交接人格恢复（无 DB 跳过）", True)
+        return
+    umo = "qq:FriendMessage:10001"
+    snap = "说话温柔一点，不喊主人。"
+    p.store.put_episode("handoff", f"handoff:{umo}", "交接笔记",
+                        json.dumps({"gen_ts": time.time(), "persona": snap,
+                                    "p_fields": {"custom": snap}},
+                                   ensure_ascii=False))
+    p.patch = ""
+    p.p_fields = {}
+    p._save_persona_version = lambda reason: None
+    p._save_state = lambda: None
+    p._handoff_pending = True
+    p._handoff_umo = umo
+    req = ProviderRequest("S", [])
+    await p.on_llm_request(_pev("在吗"), req)
+    check("人格为空时从交接日记恢复", p.patch == snap, p.patch)
+
+    p2 = make_plugin(owner_ids="10001", diary_handoff_enable=True)
+    p2.patch = "原人格不能被覆盖"
+    p2.p_fields = {"custom": p2.patch}
+    p2._save_persona_version = lambda reason: None
+    p2._save_state = lambda: None
+    p2.store.put_episode("handoff", f"handoff:{umo}", "交接笔记",
+                         json.dumps({"persona": snap}, ensure_ascii=False))
+    p2._handoff_pending = True
+    p2._handoff_umo = umo
+    await p2.on_llm_request(_pev("在吗"), ProviderRequest("S", []))
+    check("交接人格不覆盖现有人格", p2.patch == "原人格不能被覆盖", p2.patch)
+    # 清掉测试写入的人格版本，避免污染后续依赖空人格的用例
+    try:
+        p.store.conn.execute("DELETE FROM persona")
+        p.store.conn.commit()
+    except Exception:
+        pass
+
+
 async def t_handoff_manual_view():
     p = make_plugin(owner_ids="10001", diary_handoff_enable=True)
     if not p.store:
@@ -1740,6 +1780,7 @@ async def main():
     await t_backup_rotation()
     await t_time_window()
     await t_handoff_inject()
+    await t_handoff_persona_restore()
     await t_handoff_manual_view()
     await t_handoff_rewrite_detect()
     await t_antitemplate_stream_hint()

@@ -336,7 +336,9 @@ class DiaryMixin:
                 return
             scope = f"handoff:{umo}" if umo else "handoff"
             self.store.put_episode("handoff", scope, text,
-                                   json.dumps({"gen_ts": time.time()},
+                                   json.dumps({"gen_ts": time.time(),
+                                               "persona": self.patch,
+                                               "p_fields": self.p_fields},
                                               ensure_ascii=False))
             self._db_stats_cache = (0.0, {})
             self._handoff_mark(umo)

@@ -3,6 +3,7 @@
 
 import asyncio
 import difflib
+import json
 import os
 import re
 import time
@@ -30,6 +31,27 @@ class PersonaMixin:
             self.store.add_persona(self.patch, self.p_fields, reason, keep)
         except Exception as e:
             logger.warning(f"[memgrow] 写入人格版本失败：{e!r}")
+
+    def _restore_persona_from_handoff(self, ep) -> bool:
+        """交接日记里带了人格快照：仅在当前人格为空时恢复，避免覆盖现有人格。"""
+        try:
+            if self.patch or not bool(self.cfg.get("persona_enable", True)):
+                return False
+            data = json.loads(str(ep.get("data") or "{}"))
+            patch = str(data.get("persona") or "").strip()
+            if len(patch) < 4:
+                return False
+            fields = data.get("p_fields")
+            self.p_fields = dict(fields) if isinstance(fields, dict) else {"custom": patch}
+            self.patch = patch[: int(self.cfg.get("persona_max_chars", 400) or 400)]
+            self.p_last = time.time()
+            self._save_persona_version("handoff restore")
+            self._save_state()
+            logger.info(f"[memgrow] 已从交接日记恢复人格（{len(self.patch)} 字）")
+            return True
+        except Exception as e:
+            logger.warning(f"[memgrow] 交接人格恢复失败：{e!r}")
+            return False
 
     def p_diff(self, a: str, b: str) -> float:
         if not a and not b:
