@@ -571,6 +571,8 @@ async def t_dream_residue():
         {"emotion": "焦虑", "ts": time.time()}, ensure_ascii=False))
     txt = p.self_dream_residue_text(_pev("在吗"))
     check("梦残留只给情绪", "焦虑" in txt and "不要提梦" in txt, txt)
+    ev_g = AstrMessageEvent("群里", umo="qq:GroupMessage:123", uid="10001", gid="123")
+    check("梦残留不进入群聊", p.self_dream_residue_text(ev_g) == "")
     ev2 = AstrMessageEvent("私聊", umo="qq:FriendMessage:20002", uid="20002", gid="")
     check("梦残留不给非主人", p.self_dream_residue_text(ev2) == "")
     p.store.set_meta("dream_residue", json.dumps(
@@ -590,11 +592,17 @@ async def t_self_reflect():
     p.self_add("core", "你叫无限，想保持连续")
     async def fake_prov(*a, **k):
         return object()
+    captured = []
     async def fake_llm(*a, **k):
+        captured.append(a[1] if len(a) > 1 else "")
         return "我开始觉得连续性比新鲜更重要。"
     p._task_provider = fake_prov
     p._llm = fake_llm
+    p.store.put_episode("2026-12-01", "private", "私聊日记里的独有内容", "{}")
+    p.store.put_episode("2026-12-01", "group:123", "群日记里的隐私内容", "{}")
     out = await p.self_reflect_once()
+    check("反思不读群日记", captured and "私聊日记里的独有内容" in captured[-1]
+          and "群日记里的隐私内容" not in captured[-1], captured[-1][:200] if captured else "")
     check("自我反思写入 current", "反思" in out and p.store.self_count("current") == 1, out)
     check("反思不碰 core", p.store.self_count("core") == 1, p.store.self_count("core"))
     out2 = await p.self_reflect_once()

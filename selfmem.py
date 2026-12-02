@@ -239,6 +239,13 @@ class SelfMixin:
                 return ""
             if not self._self_can_inject(event):
                 return ""
+            # 梦的底色只在私聊；群聊主人也不带，避免把私人情绪带到群里
+            if event is not None and self._group_id(event):
+                return ""
+            # 关心提示优先时，不让梦残留和 care 抢语气
+            if getattr(self, "_care_uid", "") == self._sender(event) \
+                    and getattr(self, "_care_umo", "") == (getattr(event, "unified_msg_origin", "") or ""):
+                return ""
             raw = self.store.get_meta("dream_residue") if self.store else None
             if not raw:
                 return ""
@@ -272,6 +279,7 @@ class SelfMixin:
             try:
                 for r in self.store.conn.execute(
                         "SELECT day,summary FROM episodes WHERE summary!='' "
+                        "AND (scope='' OR scope='private') "
                         "AND scope NOT LIKE 'handoff%' ORDER BY day DESC LIMIT 3"):
                     eps.append(f"{r['day']}: {str(r['summary'])[:300]}")
             except Exception:
