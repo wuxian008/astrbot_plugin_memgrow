@@ -627,6 +627,13 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
                     _emit("mood", cached[0], cap=200, floor=40,
                           head_lines=0, tail_lines=0)
                     logger.debug("[memgrow] 已注入意图情绪判读（预取）")
+                    # 情绪与稳定自我冲突：克制，不发泄
+                    try:
+                        _cf = self.self_conflict_hint(cached[0])
+                        if _cf and _budget_ok("self", _cf):
+                            self._inject(req, "self", _cf, stat=True)
+                    except Exception as e:
+                        _err.hit("self_conflict_inject", e, warn=False)
                     # 关心素材（可选）：仅"明确负面 + 置信度够"时注入 3-4 条素材
                     try:
                         if bool(self.cfg.get("mood_care_material_enable", False)):
@@ -2369,7 +2376,11 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
                 "/self add story 你答应过桃子会记得她\n"
                 "/self add current 你最近在想连续性\n"
                 "/self edit 编号 新文本｜/self del 编号｜/self pin 编号｜/self unpin 编号\n"
+                "/self dream 做一次无意义联想（只存 dream 层，不注入）\n"
                 "core/story 默认钉住；current 默认不钉。")
+            return
+        if sub in ("dream", "梦", "梦话"):
+            yield event.plain_result(await self.self_dream(event))
             return
         if sub == "add":
             if len(parts) < 2:

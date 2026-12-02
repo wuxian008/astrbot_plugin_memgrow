@@ -67,7 +67,7 @@ LITE_PLUGINS = {
     "astrbot_plugin_persona_stabilizer": ("人格", 4),
     "astrbot_plugin_chat_in_lite": ("接话", 1),
 }
-VERSION = "0.1.52"
+VERSION = "0.1.53"
 # 本版按需求隐藏入口（代码保留，方便以后恢复）
 PANEL_WRITE_ENABLED = False
 EMBED_TIMEOUT = 3.0
@@ -81,7 +81,7 @@ _STAT_KEYS = {"persona", "persona_reminder", "profile", "reply_style", "self",
 # 当前真实存在的模型调用用途
 _LLM_KEYS = {"mood", "diary_chunk", "diary_merge", "diary", "weekly",
              "persona_judge", "persona_gen", "evo", "style_judge",
-             "persona_diff", "memory_review", "profile", "diary_handoff",
+             "persona_diff", "memory_review", "profile", "diary_handoff", "dream",
              "entity_extract", "relevance_judge", "session_summary"}
 
 

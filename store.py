@@ -290,7 +290,7 @@ class Store:
 
     # ---- facts ----
     # ---- 自我记忆（三层：core/current/story）----
-    SELF_LAYERS = ("core", "current", "story")
+    SELF_LAYERS = ("core", "current", "story", "dream")
 
     def self_add(self, layer: str, text: str, pinned: int = 0):
         layer = layer if layer in self.SELF_LAYERS else "current"

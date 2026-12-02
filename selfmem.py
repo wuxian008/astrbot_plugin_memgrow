@@ -6,6 +6,7 @@
 """
 
 import json
+import re
 
 from astrbot.api import logger
 from .core import _err
@@ -14,6 +15,7 @@ SELF_LABELS = {
     "core": "稳定自我",
     "current": "当前自我",
     "story": "自我叙事",
+    "dream": "无意义梦",
 }
 SELF_MAX_CHARS = 300
 
@@ -27,6 +29,8 @@ class SelfMixin:
             return "story", ""
         if raw in ("current", "当前", "当前自我"):
             return "current", ""
+        if raw in ("dream", "梦", "梦话"):
+            return "dream", ""
         return "current", raw
 
     def _self_can_inject(self, event=None) -> bool:
@@ -53,7 +57,7 @@ class SelfMixin:
                     "　　　/self add story 你答应过桃子会记得她\n"
                     "　　　/self add current 你最近在想连续性")
         lines = ["自我记忆（core=稳定，current=当前，story=叙事）："]
-        for layer in ("core", "story", "current"):
+        for layer in ("core", "story", "current", "dream"):
             part = [r for r in rows if r.get("layer") == layer]
             if not part:
                 continue
@@ -108,6 +112,27 @@ class SelfMixin:
             _err.hit("self_parts", e, warn=True)
             return "", ""
 
+    def self_conflict_hint(self, mood_block: str) -> str:
+        """情绪与稳定自我冲突时，给一句“克制”而不是“发泄”的提示。"""
+        try:
+            if not self.store or self.store.self_count("core") +                     self.store.self_count("story") <= 0:
+                return ""
+            m = re.search(r"情绪：([^\s，,]+)", mood_block or "")
+            c = re.search(r"置信度：([\d.]+)", mood_block or "")
+            emo = m.group(1) if m else ""
+            conf = float(c.group(1)) if c else 0.0
+            threshold = float(self.cfg.get("mood_conf_min", 0.6) or 0.6)
+            neg = {"愤怒", "生气", "难过", "焦虑", "委屈", "烦躁", "伤心", "厌恶", "恐惧"}
+            if not emo or conf < threshold or emo not in neg:
+                return ""
+            return ("<self_conflict>\n"
+                    f"[你现在情绪很强（{emo}，置信度 {conf:.2f}），但稳定自我要求克制。\n"
+                    "不要直接发泄，也不要撒谎；可以短句、停顿，或承认“有点不对”。\n"
+                    "不要编造事实，也不要用冷淡惩罚对方。]\n</self_conflict>")
+        except Exception as e:
+            _err.hit("self_conflict", e, warn=False)
+            return ""
+
     def self_system_text(self, event=None) -> str:
         return self.self_parts(event)[0]
 
@@ -152,6 +177,41 @@ class SelfMixin:
         except Exception as e:
             logger.warning(f"[memgrow] 交接自我恢复失败：{e!r}")
             return 0
+
+    async def self_dream(self, event=None) -> str:
+        """手动做一次无意义联想，只写 dream 层，不注入、不主动发。"""
+        if not self.store:
+            return "数据库未启用，无法做梦。"
+        try:
+            import random as _random
+            rows = self.store.self_list()
+            facts = self.facts or []
+            pool = ([str(r.get("text") or "") for r in rows if r.get("layer") != "dream"]
+                    + [str(f.get("text") or "") for f in facts[:40]
+                       if not f.get("stale") and not f.get("archived")])
+            pool = [x for x in pool if x]
+            if len(pool) < 2:
+                return "素材太少，先 /self add core 或 /memory add 一点东西。"
+            a, b = _random.sample(pool, 2)
+            prov = await self._task_provider("dream", None)
+            if prov is None:
+                return "没有可用模型，做不了梦。"
+            prompt = ("随机抽到两个与你有关的片段：\nA：" + a[:120] +
+                      "\nB：" + b[:120] +
+                      "\n写一句 20-80 字的、不服务于任何人的梦话或联想，"
+                      "不要建议、不要总结、不要提到这是梦。")
+            text = await self._llm(
+                "dream", self._prompt("dream", prompt),
+                self._prompt("dream_sys", "你只写一句克制的短句。"),
+                timeout=45, provider=prov)
+            text = (text or "").strip().replace("\n", " ")[:120]
+            if not text:
+                return "这次没做出梦。"
+            sid = self.store.self_add("dream", text)
+            return f"梦 #{sid}：{text}" if sid else "这个梦重复了。"
+        except Exception as e:
+            _err.hit("self_dream", e, warn=True)
+            return f"做梦失败：{e!r}"
 
     def self_add(self, layer: str, text: str):
         if not self.store:

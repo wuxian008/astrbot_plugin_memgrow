@@ -531,6 +531,27 @@ async def t_self_memory():
     p._handoff_umo = "qq:FriendMessage:10001"
     await p.on_llm_request(_pev("在吗"), ProviderRequest("S", []))
     check("交接快照恢复自我记忆", p.store.self_count("core") == 1, p.store.self_count("core"))
+    p.store.self_add("dream", "今天的雨像一杯没喝完的咖啡")
+    sys_d, cur_d = p.self_parts(_pev("在吗"))
+    check("梦层不进入自我注入", "dream" not in sys_d and "咖啡" not in sys_d + cur_d,
+          sys_d + cur_d)
+    check("自我列表能看到梦", "无意义梦" in p.self_list_text(), p.self_list_text()[:200])
+
+
+async def t_self_conflict():
+    p = make_plugin(owner_ids="10001")
+    if not p.store:
+        check("自我冲突克制（无 DB 跳过）", True)
+        return
+    p.store.self_add("core", "你不可以骂人")
+    hi = p.self_conflict_hint("<reading>情绪：愤怒 置信度：0.92</reading>")
+    check("强情绪触发自我克制", "克制" in hi and "愤怒" in hi and "不要撒谎" in hi, hi)
+    lo = p.self_conflict_hint("<reading>情绪：愤怒 置信度：0.31</reading>")
+    check("低置信不触发克制", lo == "", lo)
+    p.store.conn.execute("DELETE FROM self_mem")
+    p.store.conn.commit()
+    none = p.self_conflict_hint("<reading>情绪：愤怒 置信度：0.92</reading>")
+    check("没有稳定自我不触发克制", none == "", none)
 
 
 async def t_handoff_persona_restore():
@@ -1834,6 +1855,7 @@ async def main():
     await t_time_window()
     await t_handoff_inject()
     await t_self_memory()
+    await t_self_conflict()
     await t_handoff_persona_restore()
     await t_handoff_manual_view()
     await t_handoff_rewrite_detect()
