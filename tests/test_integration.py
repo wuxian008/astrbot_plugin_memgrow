@@ -561,6 +561,27 @@ async def t_self_from_diary():
     p.store.conn.commit()
 
 
+async def t_self_history():
+    p = make_plugin(owner_ids="10001")
+    if not p.store:
+        check("自我历史（无 DB 跳过）", True)
+        return
+    p.store.conn.execute("DELETE FROM self_mem")
+    p.store.conn.execute("DELETE FROM self_history")
+    p.store.conn.commit()
+    sid = p.self_add("core", "最初的名字是无限")
+    p.self_edit(sid, "后来的名字是无限二号")
+    hist = p.store.self_history_list()
+    add = next((h for h in hist if h.get("op") == "add" and "最初" in str(h.get("text"))), None)
+    check("core 修改有历史", bool(hist) and add is not None, hist[:2])
+    ok = p.self_rollback_version(int(add["id"])) if add else False
+    row = p.store.self_get(sid)
+    check("core 可回滚到历史", ok and row and "最初" in str(row.get("text")), row)
+    p.store.conn.execute("DELETE FROM self_mem")
+    p.store.conn.execute("DELETE FROM self_history")
+    p.store.conn.commit()
+
+
 async def t_self_candidates():
     p = make_plugin(owner_ids="10001")
     if not p.store:
@@ -1903,6 +1924,7 @@ async def main():
     await t_handoff_inject()
     await t_self_memory()
     await t_self_from_diary()
+    await t_self_history()
     await t_self_candidates()
     await t_self_conflict()
     await t_handoff_persona_restore()

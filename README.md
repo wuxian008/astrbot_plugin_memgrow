@@ -1,8 +1,14 @@
-# 记忆养成（astrbot_plugin_memgrow）v0.1.57
+# 记忆养成（astrbot_plugin_memgrow）v0.1.58
 
 给 AstrBot 的「聊天 + 长期记忆 + 人格 + 日记 + 接话 + 运维」一体化插件。数据全在本地，零第三方依赖，装一个包全带上。
 
-> 对外首发版本号：**0.1.1**，当前 **0.1.57**；功能对应内部迭代 2.3.102。以下保留内部迭代记录，便于追溯。
+> 对外首发版本号：**0.1.1**，当前 **0.1.58**；功能对应内部迭代 2.3.102。以下保留内部迭代记录，便于追溯。
+
+## 0.1.58 自我历史与恢复边界
+
+- 新增 `self_history`：core/story 的 add/edit/delete/rollback 都留快照，最多 200 条。
+- `/self history` 查看；`/self rollback 编号` 回滚。
+- `/cf_restore` 输出明确写“只替换 memory.db，state/日记 md 未动；完整恢复用 /cf_import”。
 
 ## 0.1.57 功能冲突审计修复
 

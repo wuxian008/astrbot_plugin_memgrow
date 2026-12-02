@@ -2383,6 +2383,7 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
                 "/self edit 编号 新文本｜/self del 编号｜/self pin 编号｜/self unpin 编号\n"
                 "/self dream 做一次无意义联想（只存 dream 层，不注入）\n"
                 "/self candidates 只读扫描“可能关于自己”的事实\n"
+                "/self history 看 core/story 历史；/self rollback 编号 回滚\n"
                 "core/story 默认钉住；current 默认不钉。")
             return
         if sub in ("dream", "梦", "梦话"):
@@ -2390,6 +2391,17 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             return
         if sub in ("candidates", "candidate", "候选"):
             yield event.plain_result(self.self_candidates_text())
+            return
+        if sub in ("history", "历史"):
+            yield event.plain_result(self.self_history_text())
+            return
+        if sub in ("rollback", "回滚"):
+            if len(parts) < 2 or not parts[1].isdigit():
+                yield event.plain_result("用法：/self rollback 历史编号")
+                return
+            yield event.plain_result(
+                "已回滚。" if self.self_rollback_version(int(parts[1]))
+                else "没找到这条历史。")
             return
         if sub == "add":
             if len(parts) < 2:

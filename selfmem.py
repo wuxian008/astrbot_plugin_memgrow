@@ -220,6 +220,22 @@ class SelfMixin:
             _err.hit("self_dream", e, warn=True)
             return f"做梦失败：{e!r}"
 
+    def self_history_text(self) -> str:
+        if not self.store:
+            return "数据库未启用。"
+        rows = self.store.self_history_list(20)
+        if not rows:
+            return "还没有 core/story 历史。"
+        lines = ["自我历史（core/story，最近 20 条）："]
+        for r in rows:
+            lines.append(f"- #{r.get('id')} [{SELF_LABELS.get(r.get('layer'), r.get('layer'))}] "
+                         f"{r.get('op')}：{str(r.get('text') or '')[:80]}")
+        lines.append("回滚：/self rollback 历史编号")
+        return "\n".join(lines)
+
+    def self_rollback_version(self, hid: int) -> bool:
+        return bool(self.store and self.store.self_rollback(hid))
+
     def self_candidates_text(self) -> str:
         """只读扫描事实库里“可能关于自己”的句子，不改任何数据。"""
         try:

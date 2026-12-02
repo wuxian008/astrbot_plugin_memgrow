@@ -122,6 +122,16 @@ class Store:
             active INTEGER DEFAULT 1,
             key TEXT UNIQUE
         );
+        CREATE TABLE IF NOT EXISTS self_history(
+            id INTEGER PRIMARY KEY,
+            sid INTEGER DEFAULT 0,
+            layer TEXT NOT NULL DEFAULT 'core',
+            text TEXT DEFAULT '',
+            pinned INTEGER DEFAULT 0,
+            op TEXT DEFAULT 'edit',
+            reason TEXT DEFAULT '',
+            ts REAL NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
         CREATE INDEX IF NOT EXISTS idx_facts_event_day ON facts(event_day);
         CREATE INDEX IF NOT EXISTS idx_facts_uid ON facts(uid);
@@ -133,6 +143,7 @@ class Store:
         CREATE INDEX IF NOT EXISTS idx_reviews_status ON memory_review(status);
         CREATE INDEX IF NOT EXISTS idx_tags_tag ON fact_tags(tag);
         CREATE INDEX IF NOT EXISTS idx_self_layer ON self_mem(layer, active);
+        CREATE INDEX IF NOT EXISTS idx_self_hist_ts ON self_history(ts);
     """
 
     def __init__(self, path: str):
@@ -306,7 +317,10 @@ class Store:
         )
         self.conn.commit()
         if cur.rowcount > 0:
-            return cur.lastrowid
+            sid = cur.lastrowid
+            if layer in ("core", "story"):
+                self.self_history_add(sid, layer, text, 1 if (pinned or layer in ("core", "story")) else 0, "add")
+            return sid
         row = self.conn.execute("SELECT id FROM self_mem WHERE key=?", (key,)).fetchone()
         return row["id"] if row else None
 
@@ -343,14 +357,96 @@ class Store:
         if not sets:
             return False
         args.append(int(sid))
+        before = self.conn.execute("SELECT layer,text,pinned FROM self_mem WHERE id=?",
+                                   (int(sid),)).fetchone()
         cur = self.conn.execute("UPDATE self_mem SET " + ", ".join(sets) + " WHERE id=?", args)
         self.conn.commit()
+        if cur.rowcount > 0 and before and before["layer"] in ("core", "story"):
+            row = self.conn.execute("SELECT layer,text,pinned FROM self_mem WHERE id=?",
+                                    (int(sid),)).fetchone()
+            if row:
+                self.self_history_add(sid, row["layer"], row["text"], row["pinned"], "edit")
         return cur.rowcount > 0
 
     def self_delete(self, sid: int) -> bool:
+        row = self.conn.execute("SELECT layer,text,pinned FROM self_mem WHERE id=?",
+                                (int(sid),)).fetchone()
         cur = self.conn.execute("DELETE FROM self_mem WHERE id=?", (int(sid),))
         self.conn.commit()
+        if cur.rowcount > 0 and row and row["layer"] in ("core", "story"):
+            self.self_history_add(int(sid), row["layer"], row["text"],
+                                  row["pinned"], "delete")
         return cur.rowcount > 0
+
+    def self_history_add(self, sid: int, layer: str, text: str, pinned: int,
+                         op: str, reason: str = ""):
+        try:
+            self.conn.execute(
+                "INSERT INTO self_history(sid,layer,text,pinned,op,reason,ts) "
+                "VALUES(?,?,?,?,?,?,?)",
+                (int(sid or 0), layer, text or "", 1 if pinned else 0,
+                 op or "edit", reason or "", time.time()))
+            self.conn.execute(
+                "DELETE FROM self_history WHERE id NOT IN "
+                "(SELECT id FROM self_history ORDER BY id DESC LIMIT 200)")
+            self.conn.commit()
+        except Exception as e:
+            _err.hit("self_history_add", e, warn=False)
+
+    def self_history_list(self, limit: int = 20):
+        try:
+            return [dict(r) for r in self.conn.execute(
+                "SELECT * FROM self_history ORDER BY id DESC LIMIT ?",
+                (max(1, min(int(limit or 20), 100)),)).fetchall()]
+        except Exception:
+            return []
+
+    def self_get(self, sid: int):
+        try:
+            row = self.conn.execute("SELECT * FROM self_mem WHERE id=?",
+                                    (int(sid),)).fetchone()
+            return dict(row) if row else None
+        except Exception:
+            return None
+
+    def self_rollback(self, hid: int) -> bool:
+        """把某条 core/story 历史快照恢复成当前条目。"""
+        try:
+            h = self.conn.execute("SELECT * FROM self_history WHERE id=?",
+                                  (int(hid),)).fetchone()
+            if not h:
+                return False
+            layer = h["layer"] if h["layer"] in ("core", "story") else "core"
+            text = str(h["text"] or "").strip()
+            if not text:
+                return False
+            pinned = 1 if h["pinned"] else 0
+            cur = self.conn.execute("SELECT id FROM self_mem WHERE id=?",
+                                    (int(h["sid"] or 0),)).fetchone()
+            now = time.time()
+            if cur:
+                self.conn.execute(
+                    "UPDATE self_mem SET layer=?,text=?,pinned=?,active=1,updated=? WHERE id=?",
+                    (layer, text, pinned, now, int(h["sid"])))
+                sid = int(h["sid"])
+            else:
+                key = hashlib.sha1((layer + "|" + _norm_text(text) + "|rollback").encode()).hexdigest()
+                cur2 = self.conn.execute(
+                    "INSERT OR IGNORE INTO self_mem(layer,text,ts,updated,pinned,active,key) "
+                    "VALUES(?,?,?,?,?,1,?)",
+                    (layer, text, now, now, pinned, key))
+                sid = int(cur2.lastrowid or 0)
+                if not sid:
+                    row2 = self.conn.execute("SELECT id FROM self_mem WHERE key=?", (key,)).fetchone()
+                    sid = int(row2["id"]) if row2 else 0
+            self.conn.commit()
+            if sid:
+                self.self_history_add(sid, layer, text, pinned, "rollback",
+                                      f"from history #{hid}")
+            return bool(sid)
+        except Exception as e:
+            _err.hit("self_rollback", e, warn=True)
+            return False
 
     def self_trim(self, layer: str, keep: int) -> int:
         """只保留某层最近 keep 条非 pinned 记录，返回删除数。"""
@@ -1159,7 +1255,8 @@ class Store:
                     pass
             for table in ("facts", "episodes", "persona", "profiles",
                           "fact_history", "memory_review", "fact_tags",
-                          "fact_links", "fact_snapshots", "self_mem"):
+                          "fact_links", "fact_snapshots", "self_mem",
+                          "self_history"):
                 try:
                     cols = [r[1] for r in
                             src.execute(f"PRAGMA table_info({table})")]

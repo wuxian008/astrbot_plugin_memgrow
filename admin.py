@@ -1094,9 +1094,11 @@ class AdminMixin:
                     warn = (f"\n⚠ 完整性校验：备份里有 {expected} 条，实际恢复 {n} 条"
                             "（可能有表缺失，建议换一份备份再试）")
                 yield event.plain_result(
-                    f"已从 {target} 恢复（{n} 条事实）。\n"
+                    f"已从 {target} 替换 memory.db（{n} 条事实）。\n"
                     f"恢复前的状态已备份到 {os.path.basename(pre)}；"
-                    "向量已清空待重算；日记 md 文件未动。" + warn)
+                    "向量已清空待重算。\n"
+                    "本次只替换 DB：state.json、日记 md 未动；"
+                    "要连状态/日记一起恢复，用 /cf_import。" + warn)
             finally:
                 self._restoring = False
         except Exception as e:
