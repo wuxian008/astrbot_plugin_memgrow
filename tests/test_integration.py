@@ -543,6 +543,37 @@ async def t_self_memory():
           p.store.self_count("dream"))
 
 
+async def t_self_from_diary():
+    p = make_plugin(owner_ids="10001")
+    if not p.store:
+        check("日记联动自我（无 DB 跳过）", True)
+        return
+    p.cfg["self_diary_update_enable"] = True
+    n = p.self_from_diary("2026-12-02", "private", "今天聊了连续性和桃子")
+    check("私聊日记写入 current", n == 1 and any(
+        "连续性和桃子" in str(r.get("text")) for r in p.store.self_list("current")), n)
+    n2 = p.self_from_diary("2026-12-02", "group:123", "群里聊了别的")
+    check("群日记不写 current", n2 == 0, n2)
+    p.cfg["self_diary_update_enable"] = False
+    n3 = p.self_from_diary("2026-12-03", "private", "关闭后不该写")
+    check("日记联动可关闭", n3 == 0, n3)
+    p.store.conn.execute("DELETE FROM self_mem")
+    p.store.conn.commit()
+
+
+async def t_self_candidates():
+    p = make_plugin(owner_ids="10001")
+    if not p.store:
+        check("自我候选（无 DB 跳过）", True)
+        return
+    p.store.conn.execute("DELETE FROM self_mem")
+    p.store.conn.commit()
+    p.facts = [{"id": 99, "text": "你答应过桃子会记得她", "stale": 0, "archived": 0}]
+    out = p.self_candidates_text()
+    check("候选只读扫描", "桃子" in out and p.store.self_count() == 0, out)
+    p.facts = []
+
+
 async def t_self_conflict():
     p = make_plugin(owner_ids="10001")
     if not p.store:
@@ -1864,6 +1895,8 @@ async def main():
     await t_time_window()
     await t_handoff_inject()
     await t_self_memory()
+    await t_self_from_diary()
+    await t_self_candidates()
     await t_self_conflict()
     await t_handoff_persona_restore()
     await t_handoff_manual_view()

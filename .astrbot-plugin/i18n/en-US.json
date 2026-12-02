@@ -112,6 +112,9 @@
     "tools_enable": {
       "description": "Agent tools for the model"
     },
+    "self_diary_update_enable": {
+      "description": "Write a short current-self note after a private diary is generated"
+    },
     "self_conflict_enable": {
       "description": "Restraint hint when strong emotion conflicts with core self"
     },

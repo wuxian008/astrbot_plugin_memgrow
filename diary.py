@@ -478,6 +478,10 @@ class DiaryMixin:
                 self._save_episode(day, key, summary, data)
                 self._render_diary_md(day, key, summary, data)
                 self._apply_episode_insights(data, key)
+                try:
+                    self.self_from_diary(day, key, summary)
+                except Exception:
+                    pass
                 bodies.append(summary)
             logger.info(f"[memgrow] 日记已生成 {day}（{len(bodies)} 篇）")
             return "\n\n".join(bodies)

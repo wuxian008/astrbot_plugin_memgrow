@@ -2377,10 +2377,14 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
                 "/self add current 你最近在想连续性\n"
                 "/self edit 编号 新文本｜/self del 编号｜/self pin 编号｜/self unpin 编号\n"
                 "/self dream 做一次无意义联想（只存 dream 层，不注入）\n"
+                "/self candidates 只读扫描“可能关于自己”的事实\n"
                 "core/story 默认钉住；current 默认不钉。")
             return
         if sub in ("dream", "梦", "梦话"):
             yield event.plain_result(await self.self_dream(event))
+            return
+        if sub in ("candidates", "candidate", "候选"):
+            yield event.plain_result(self.self_candidates_text())
             return
         if sub == "add":
             if len(parts) < 2:
@@ -2549,6 +2553,7 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
     _SET_SPEC = {
         "diary_enable": ("bool", None),
         "evo_enable": ("bool", None), "persona_enable": ("bool", None),
+        "self_diary_update_enable": ("bool", None),
         "self_conflict_enable": ("bool", None),
         "self_keep": ("int", (0, 500)),
         "mood_enable": ("bool", None),

@@ -671,6 +671,11 @@
     "type": "string",
     "default": ""
   },
+  "self_diary_update_enable": {
+    "description": "【自我】私聊日记生成后，把一句最近状态写进 current（默认关）",
+    "type": "bool",
+    "default": false
+  },
   "self_conflict_enable": {
     "description": "【自我】情绪与稳定自我冲突时注入克制提示（关闭=不压情绪）",
     "type": "bool",

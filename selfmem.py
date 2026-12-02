@@ -215,6 +215,47 @@ class SelfMixin:
             _err.hit("self_dream", e, warn=True)
             return f"做梦失败：{e!r}"
 
+    def self_candidates_text(self) -> str:
+        """只读扫描事实库里“可能关于自己”的句子，不改任何数据。"""
+        try:
+            facts = self.facts or []
+            pats = ("你答应", "你喜欢", "你认为", "你说过", "你希望",
+                    "你叫", "你是", "无限", "机器人自己")
+            rows = []
+            for f in facts:
+                t = str(f.get("text") or "").strip()
+                if not t or f.get("stale") or f.get("archived"):
+                    continue
+                if any(p in t for p in pats) or t.startswith("你"):
+                    rows.append(f)
+            if not rows:
+                return "没有找到明显的“关于自己”的候选事实。"
+            lines = ["可能关于你自己的事实（只读，不会自动写入）："]
+            for f in rows[:10]:
+                lines.append(f"- #{f.get('id')} {str(f.get('text') or '')[:100]}")
+            lines.append("确认后手动：/self add story 内容；或 /self add core 内容")
+            return "\n".join(lines)
+        except Exception as e:
+            _err.hit("self_candidates", e, warn=False)
+            return "扫描失败。"
+
+    def self_from_diary(self, day: str, scope: str, summary: str) -> int:
+        """私聊日记生成后，把一句“最近状态”写进 current；默认关闭。"""
+        try:
+            if not bool(self.cfg.get("self_diary_update_enable", False)):
+                return 0
+            if str(scope or "") not in ("", "private"):
+                return 0
+            text = " ".join(str(summary or "").split())
+            if len(text) < 4:
+                return 0
+            short = text[:100]
+            sid = self.self_add("current", f"{day}：{short}")
+            return 1 if sid else 0
+        except Exception as e:
+            _err.hit("self_from_diary", e, warn=False)
+            return 0
+
     def self_add(self, layer: str, text: str):
         if not self.store:
             return None
