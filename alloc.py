@@ -14,13 +14,15 @@
 DEFAULT_CAPS = {
     "memory": 600,
     "mood": 200,
+    "self": 300,
 }
 
-PRIORITY = {"memory": 5, "mood": 2}
+PRIORITY = {"memory": 5, "self": 4, "mood": 2}
 
 DEFAULT_FLOORS = {
     "memory": 80,
     "mood": 40,
+    "self": 60,
 }
 
 

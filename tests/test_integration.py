@@ -480,6 +480,51 @@ async def t_handoff_inject():
     check("注入一次后不再重复", p._handoff_pending is False)
 
 
+async def t_self_memory():
+    p = make_plugin(owner_ids="10001", diary_handoff_enable=True)
+    if not p.store:
+        check("自我记忆（无 DB 跳过）", True)
+        return
+    p.store.self_add("core", "你叫无限，是一个聊天机器人")
+    p.store.self_add("story", "你答应过桃子会记得她")
+    p.store.self_add("current", "你最近在想连续性")
+    req = ProviderRequest("S", [])
+    await p.on_llm_request(_pev("在吗"), req)
+    texts = [x.text for x in req.extra_user_content_parts]
+    blob = "\n".join(t for t in texts if "<self_model>" in t)
+    check("自我记忆注入", "无限" in blob and "桃子" in blob and "连续性" in blob, blob[:200])
+
+    p2 = make_plugin(owner_ids="10001")
+    p2.store.self_add("core", "这是自我叙事，不该给群友看")
+    ev = AstrMessageEvent("群里说话", umo="qq:GroupMessage:123", uid="20002", gid="123")
+    req2 = ProviderRequest("S", [])
+    await p2.on_llm_request(ev, req2)
+    texts2 = [x.text for x in req2.extra_user_content_parts]
+    check("群聊非主人不注入自我", not any("<self_model>" in t for t in texts2), texts2)
+    p3 = make_plugin(owner_ids="10001")
+    ev3 = AstrMessageEvent("群里看自我", umo="qq:GroupMessage:123", uid="10001", gid="123")
+    out3 = await collect(p3.c_self(ev3, ""))
+    check("群聊不展示自我记忆", "只能在私聊" in out3, out3)
+    p4 = make_plugin(owner_ids="10001")
+    p4.store.self_add("core", "非主人私聊不该看到")
+    req4 = ProviderRequest("S", [])
+    await p4.on_llm_request(AstrMessageEvent("私聊", umo="qq:FriendMessage:20002",
+                                             uid="20002", gid=""), req4)
+    texts4 = [x.text for x in req4.extra_user_content_parts]
+    check("非主人私聊不注入自我", not any("<self_model>" in t for t in texts4), texts4)
+
+    # 交接快照能在自我表为空时补回来
+    p.store.conn.execute("DELETE FROM self_mem")
+    p.store.conn.commit()
+    p.store.put_episode("handoff", "handoff:qq:FriendMessage:10001", "交接",
+                        json.dumps({"self": [{"layer": "core", "text": "我是从交接补回来的"}]},
+                                   ensure_ascii=False))
+    p._handoff_pending = True
+    p._handoff_umo = "qq:FriendMessage:10001"
+    await p.on_llm_request(_pev("在吗"), ProviderRequest("S", []))
+    check("交接快照恢复自我记忆", p.store.self_count("core") == 1, p.store.self_count("core"))
+
+
 async def t_handoff_persona_restore():
     p = make_plugin(owner_ids="10001", diary_handoff_enable=True)
     if not p.store:
@@ -1780,6 +1825,7 @@ async def main():
     await t_backup_rotation()
     await t_time_window()
     await t_handoff_inject()
+    await t_self_memory()
     await t_handoff_persona_restore()
     await t_handoff_manual_view()
     await t_handoff_rewrite_detect()

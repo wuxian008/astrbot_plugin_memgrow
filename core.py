@@ -67,7 +67,7 @@ LITE_PLUGINS = {
     "astrbot_plugin_persona_stabilizer": ("人格", 4),
     "astrbot_plugin_chat_in_lite": ("接话", 1),
 }
-VERSION = "0.1.5"
+VERSION = "0.1.51"
 # 本版按需求隐藏入口（代码保留，方便以后恢复）
 PANEL_WRITE_ENABLED = False
 EMBED_TIMEOUT = 3.0
@@ -75,7 +75,7 @@ FACT_MIN = 4
 FACT_MAX = 80
 
 # 当前真实存在的注入/统计键：加载状态时过滤掉已删除模块（search/image/flow/time 等）的残留
-_STAT_KEYS = {"persona", "persona_reminder", "profile", "reply_style",
+_STAT_KEYS = {"persona", "persona_reminder", "profile", "reply_style", "self",
               "sender_tag", "topic", "memory", "mood", "handoff",
               "care", "care_material"}
 # 当前真实存在的模型调用用途

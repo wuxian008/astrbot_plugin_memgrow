@@ -112,6 +112,16 @@ class Store:
             reason TEXT,
             ts REAL
         );
+        CREATE TABLE IF NOT EXISTS self_mem(
+            id INTEGER PRIMARY KEY,
+            layer TEXT NOT NULL DEFAULT 'current',
+            text TEXT NOT NULL,
+            ts REAL NOT NULL,
+            updated REAL DEFAULT 0,
+            pinned INTEGER DEFAULT 0,
+            active INTEGER DEFAULT 1,
+            key TEXT UNIQUE
+        );
         CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
         CREATE INDEX IF NOT EXISTS idx_facts_event_day ON facts(event_day);
         CREATE INDEX IF NOT EXISTS idx_facts_uid ON facts(uid);
@@ -122,6 +132,7 @@ class Store:
         CREATE INDEX IF NOT EXISTS idx_links_b ON fact_links(b);
         CREATE INDEX IF NOT EXISTS idx_reviews_status ON memory_review(status);
         CREATE INDEX IF NOT EXISTS idx_tags_tag ON fact_tags(tag);
+        CREATE INDEX IF NOT EXISTS idx_self_layer ON self_mem(layer, active);
     """
 
     def __init__(self, path: str):
@@ -278,6 +289,78 @@ class Store:
         return " OR ".join(grams)
 
     # ---- facts ----
+    # ---- 自我记忆（三层：core/current/story）----
+    SELF_LAYERS = ("core", "current", "story")
+
+    def self_add(self, layer: str, text: str, pinned: int = 0):
+        layer = layer if layer in self.SELF_LAYERS else "current"
+        text = (text or "").strip()
+        if not text:
+            return None
+        key = hashlib.sha1((layer + "|" + _norm_text(text)).encode()).hexdigest()
+        now = time.time()
+        cur = self.conn.execute(
+            "INSERT OR IGNORE INTO self_mem(layer,text,ts,updated,pinned,active,key) "
+            "VALUES(?,?,?,?,?,1,?)",
+            (layer, text, now, now, 1 if (pinned or layer in ("core", "story")) else 0, key),
+        )
+        self.conn.commit()
+        if cur.rowcount > 0:
+            return cur.lastrowid
+        row = self.conn.execute("SELECT id FROM self_mem WHERE key=?", (key,)).fetchone()
+        return row["id"] if row else None
+
+    def self_list(self, layer: str = "", include_inactive: bool = False):
+        sql = "SELECT * FROM self_mem"
+        args = []
+        where = []
+        if layer:
+            where.append("layer=?")
+            args.append(layer)
+        if not include_inactive:
+            where.append("active=1")
+        if where:
+            sql += " WHERE " + " AND ".join(where)
+        sql += " ORDER BY pinned DESC, updated DESC, id DESC"
+        return [dict(r) for r in self.conn.execute(sql, args).fetchall()]
+
+    def self_update(self, sid: int, text: str = None, pinned: int = None,
+                    active: int = None):
+        sets, args = [], []
+        if text is not None:
+            text = (text or "").strip()
+            if not text:
+                return False
+            sets += ["text=?", "updated=?", "key=?"]
+            args += [text, time.time(),
+                     hashlib.sha1((text + "|" + str(time.time_ns())).encode()).hexdigest()]
+        if pinned is not None:
+            sets.append("pinned=?")
+            args.append(1 if pinned else 0)
+        if active is not None:
+            sets.append("active=?")
+            args.append(1 if active else 0)
+        if not sets:
+            return False
+        args.append(int(sid))
+        cur = self.conn.execute("UPDATE self_mem SET " + ", ".join(sets) + " WHERE id=?", args)
+        self.conn.commit()
+        return cur.rowcount > 0
+
+    def self_delete(self, sid: int) -> bool:
+        cur = self.conn.execute("DELETE FROM self_mem WHERE id=?", (int(sid),))
+        self.conn.commit()
+        return cur.rowcount > 0
+
+    def self_count(self, layer: str = "") -> int:
+        if layer:
+            row = self.conn.execute(
+                "SELECT count(*) AS n FROM self_mem WHERE active=1 AND layer=?", (layer,)).fetchone()
+        else:
+            row = self.conn.execute(
+                "SELECT count(*) AS n FROM self_mem WHERE active=1").fetchone()
+        return int(row["n"] if row else 0)
+
     def facts(self, include_archived: bool = True):
         """默认返回全部；插件内存里只放非归档（include_archived=False）。"""
         sql = "SELECT * FROM facts"
@@ -1059,7 +1142,7 @@ class Store:
                     pass
             for table in ("facts", "episodes", "persona", "profiles",
                           "fact_history", "memory_review", "fact_tags",
-                          "fact_links", "fact_snapshots"):
+                          "fact_links", "fact_snapshots", "self_mem"):
                 try:
                     cols = [r[1] for r in
                             src.execute(f"PRAGMA table_info({table})")]

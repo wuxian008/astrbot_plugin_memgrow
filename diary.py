@@ -320,11 +320,14 @@ class DiaryMixin:
             prov = await self._task_provider("handoff", None)
             if prov is None:
                 return
+            self_blk = self.self_model_text(None)
             prompt = (
                 "这是你（聊天机器人）在上下文被压缩/重置前看到的一小段最近对话。\n"
                 "写一篇给「重置后的自己」的交接笔记：用户是谁、最近在聊什么、"
-                "有哪些不能忘的事实或约定、接下来该注意什么。200-350 字，"
-                "只写有依据的，不要编造。\n\n<对话>\n" + body + "\n</对话>")
+                "有哪些不能忘的事实或约定、接下来该注意什么；如果下面有你的自我记忆，"
+                "也要写清你是谁、你怎么说话、你答应过什么。200-350 字，"
+                "只写有依据的，不要编造。\n\n<对话>\n" + body + "\n</对话>"
+                + (("\n\n<关于你自己>\n" + self_blk + "\n</关于你自己>") if self_blk else ""))
             text = await self._llm(
                 "diary_handoff", self._prompt("handoff", prompt),
                 self._prompt("handoff_sys", "你是记忆交接员，语言简洁克制。"),
@@ -338,7 +341,8 @@ class DiaryMixin:
             self.store.put_episode("handoff", scope, text,
                                    json.dumps({"gen_ts": time.time(),
                                                "persona": self.patch,
-                                               "p_fields": self.p_fields},
+                                               "p_fields": self.p_fields,
+                                               "self": self.self_export()},
                                               ensure_ascii=False))
             self._db_stats_cache = (0.0, {})
             self._handoff_mark(umo)
