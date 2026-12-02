@@ -671,6 +671,16 @@
     "type": "string",
     "default": ""
   },
+  "self_reflect_enable": {
+    "description": "【自我】每天在后台做一次自我反思，只写 current（默认关）",
+    "type": "bool",
+    "default": false
+  },
+  "self_reflect_hour": {
+    "description": "【自我】自我反思在几点后执行（0-23）",
+    "type": "int",
+    "default": 4
+  },
   "self_diary_update_enable": {
     "description": "【自我】私聊日记生成后，把一句最近状态写进 current（默认关）",
     "type": "bool",

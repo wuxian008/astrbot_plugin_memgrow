@@ -401,6 +401,20 @@ class OpsMixin:
                     bh = int(self._cfg_f("backup_hour", 4))
                     if now.hour >= bh and time.time() >= self._job_next("backup_retry"):
                         self._spawn(self._backup_job())
+                # 每日自我反思：只写 current，默认关
+                if bool(self.cfg.get("self_reflect_enable", False)) and self.store \
+                        and not getattr(self, "_reflect_busy", False):
+                    day_r = self._day(now)
+                    try:
+                        last_r = self.store.get_meta("self_reflect_day")
+                    except Exception:
+                        last_r = ""
+                    if last_r != day_r and now.hour >= int(self._cfg_f("self_reflect_hour", 4)):
+                        try:
+                            self.store.set_meta("self_reflect_day", day_r)
+                        except Exception:
+                            pass
+                        self._spawn(self._self_reflect_job(day_r))
                 heavy = max(1, int(self.cfg.get("check_minutes", 10) or 10)) * 60
                 if time.time() - last_heavy >= heavy:
                     last_heavy = time.time()

@@ -112,6 +112,12 @@
     "tools_enable": {
       "description": "Agent tools for the model"
     },
+    "self_reflect_enable": {
+      "description": "Run one background self-reflection per day; writes current only"
+    },
+    "self_reflect_hour": {
+      "description": "Hour after which daily self-reflection may run (0-23)"
+    },
     "self_diary_update_enable": {
       "description": "Write a short current-self note after a private diary is generated"
     },

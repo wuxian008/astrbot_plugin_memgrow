@@ -220,6 +220,68 @@ class SelfMixin:
             _err.hit("self_dream", e, warn=True)
             return f"做梦失败：{e!r}"
 
+    async def self_reflect_once(self) -> str:
+        """每日/手动反思：只生成一条 current，不碰 core/story。"""
+        if not self.store:
+            return "数据库未启用。"
+        if getattr(self, "_reflect_busy", False):
+            return "已经在反思了。"
+        self._reflect_busy = True
+        try:
+            rows = self.store.self_list()
+            core = [str(r.get("text") or "") for r in rows if r.get("layer") == "core"][:4]
+            story = [str(r.get("text") or "") for r in rows if r.get("layer") == "story"][:3]
+            current = [str(r.get("text") or "") for r in rows if r.get("layer") == "current"][:5]
+            eps = []
+            try:
+                for r in self.store.conn.execute(
+                        "SELECT day,summary FROM episodes WHERE summary!='' "
+                        "AND scope NOT LIKE 'handoff%' ORDER BY day DESC LIMIT 3"):
+                    eps.append(f"{r['day']}: {str(r['summary'])[:300]}")
+            except Exception:
+                pass
+            if not (core or story or current or eps):
+                return "素材太少，先写一点自我或日记。"
+            prov = await self._task_provider("reflect", None)
+            if prov is None:
+                return "没有可用模型，暂时不能反思。"
+            body = ("稳定自我：" + "；".join(core) +
+                    "\n自我叙事：" + "；".join(story) +
+                    "\n最近状态：" + "；".join(current) +
+                    "\n最近日记：\n" + "\n".join(eps))
+            prompt = ("根据下面的自我与日记，写一句“你最近的变化/想法”，"
+                      "20-80 字，第一人称，只写一句；不要建议、不要总结、"
+                      "不要复述用户隐私、不要编造未发生的事。\n\n" + body)
+            text = await self._llm(
+                "reflect", self._prompt("reflect", prompt),
+                self._prompt("reflect_sys", "你只输出一句克制、具体的自我观察。"),
+                timeout=60, provider=prov)
+            text = " ".join(str(text or "").split())[:100]
+            if len(text) < 4:
+                return "这次没反思出什么。"
+            if any(text == c or text in c for c in current):
+                return "这条反思和现有状态重复了。"
+            sid = self.self_add("current", "反思：" + text)
+            if not sid:
+                return "这条反思重复了。"
+            self._log_event(f"自我反思：{text[:40]}")
+            return f"反思 #{sid}：{text}"
+        except Exception as e:
+            _err.hit("self_reflect", e, warn=True)
+            return f"反思失败：{e!r}"
+        finally:
+            self._reflect_busy = False
+
+    async def _self_reflect_job(self, day: str):
+        try:
+            await self.self_reflect_once()
+        finally:
+            try:
+                self.store.set_meta("self_reflect_day", day)
+            except Exception:
+                pass
+            self._reflect_busy = False
+
     def self_history_text(self) -> str:
         if not self.store:
             return "数据库未启用。"

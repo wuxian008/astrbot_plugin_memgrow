@@ -2384,6 +2384,7 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
                 "/self dream 做一次无意义联想（只存 dream 层，不注入）\n"
                 "/self candidates 只读扫描“可能关于自己”的事实\n"
                 "/self history 看 core/story 历史；/self rollback 编号 回滚\n"
+                "/self reflect 立即做一次自我反思（只写 current）\n"
                 "core/story 默认钉住；current 默认不钉。")
             return
         if sub in ("dream", "梦", "梦话"):
@@ -2391,6 +2392,9 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             return
         if sub in ("candidates", "candidate", "候选"):
             yield event.plain_result(self.self_candidates_text())
+            return
+        if sub in ("reflect", "反思"):
+            yield event.plain_result(await self.self_reflect_once())
             return
         if sub in ("history", "历史"):
             yield event.plain_result(self.self_history_text())
@@ -2570,6 +2574,8 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
     _SET_SPEC = {
         "diary_enable": ("bool", None),
         "evo_enable": ("bool", None), "persona_enable": ("bool", None),
+        "self_reflect_enable": ("bool", None),
+        "self_reflect_hour": ("int", (0, 23)),
         "self_diary_update_enable": ("bool", None),
         "self_conflict_enable": ("bool", None),
         "self_keep": ("int", (0, 500)),

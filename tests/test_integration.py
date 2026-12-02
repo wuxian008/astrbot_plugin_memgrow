@@ -561,6 +561,29 @@ async def t_self_from_diary():
     p.store.conn.commit()
 
 
+async def t_self_reflect():
+    p = make_plugin(owner_ids="10001")
+    if not p.store:
+        check("自我反思（无 DB 跳过）", True)
+        return
+    p.store.conn.execute("DELETE FROM self_mem")
+    p.store.conn.commit()
+    p.self_add("core", "你叫无限，想保持连续")
+    async def fake_prov(*a, **k):
+        return object()
+    async def fake_llm(*a, **k):
+        return "我开始觉得连续性比新鲜更重要。"
+    p._task_provider = fake_prov
+    p._llm = fake_llm
+    out = await p.self_reflect_once()
+    check("自我反思写入 current", "反思" in out and p.store.self_count("current") == 1, out)
+    check("反思不碰 core", p.store.self_count("core") == 1, p.store.self_count("core"))
+    out2 = await p.self_reflect_once()
+    check("反思重复不重复写", p.store.self_count("current") == 1, out2)
+    p.store.conn.execute("DELETE FROM self_mem")
+    p.store.conn.commit()
+
+
 async def t_self_history():
     p = make_plugin(owner_ids="10001")
     if not p.store:
@@ -1924,6 +1947,7 @@ async def main():
     await t_handoff_inject()
     await t_self_memory()
     await t_self_from_diary()
+    await t_self_reflect()
     await t_self_history()
     await t_self_candidates()
     await t_self_conflict()
