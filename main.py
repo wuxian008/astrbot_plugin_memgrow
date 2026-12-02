@@ -498,10 +498,13 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
 
         # ---- 三层自我记忆（只给主人/私聊，避免群聊泄露）----
         try:
-            if TextPart is not None:
-                blk = self.self_model_text(event)
-                if blk and _budget_ok("self", blk):
-                    self._inject(req, "self", blk, stat=True)
+            sys_blk, cur_blk = self.self_parts(event)
+            if sys_blk:
+                # core/story 进 system，放在人格补丁之后：身份/边界/承诺优先于人格描述
+                req.system_prompt = (req.system_prompt or "") + "\n\n" + sys_blk
+                self._stat("self", len(sys_blk))
+            if TextPart is not None and cur_blk and _budget_ok("self", cur_blk):
+                self._inject(req, "self", cur_blk, stat=True)
         except Exception as e:
             _err.hit("self_inject", e, warn=True)
 
