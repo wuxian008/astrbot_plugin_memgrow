@@ -980,11 +980,15 @@ class AdminMixin:
         # 否则回滚后窗口外事实会被 replace_facts 的整库替换永久删除
         self.store.save_snapshot(f"rollback-{time.time_ns()}",
                                  self.store.facts(False))
+        self._restoring = True
         try:
             n = self.store.replace_facts(rows)
         except Exception as e:
+            self._restoring = False
             yield event.plain_result(f"回滚失败，库未改动：{e!r}")
             return
+        finally:
+            self._restoring = False
         self._reload_facts()
         self._log_event(f"记忆回滚到 {day}（{n} 条）")
         self._schedule_status_write()

@@ -857,18 +857,15 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             plains = ([c for c in chain if c.__class__.__name__ == "Plain"]
                       if chain else [])
             text = "".join(str(getattr(c, "text", "") or "") for c in plains)
-            # 空行压缩不依赖延迟/反模板开关：任何普通回复都整理一次
-            _packed = self._compact_blanklines(text)
+            # 空行压缩不依赖延迟/反模板开关：任何普通回复都整理一次。
+            # 多 Plain 段（例如别的插件追加内容）不动，避免把第二段清空。
+            _packed = self._compact_blanklines(text) if len(plains) == 1 else text
             if _packed != text:
-                _first = True
-                for c in chain or []:
-                    if c.__class__.__name__ != "Plain":
-                        continue
+                for c in plains:
                     try:
-                        c.text = _packed if _first else ""
+                        c.text = _packed
                     except Exception:
                         break
-                    _first = False
                 text = _packed
             if not bool(self.cfg.get("reply_delay_enable", True)) and \
                     not bool(self.cfg.get("antitemplate_enable", False)):
@@ -890,8 +887,8 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
                     pass
             if not bool(self.cfg.get("antitemplate_enable", False)):
                 return
-            if not chain or not plains or len(text) < 12:
-                return
+            if not chain or not plains or len(plains) != 1 or len(text) < 12:
+                return   # 多段消息不做反模板，避免清空追加内容
             umo = getattr(event, "unified_msg_origin", "") or ""
             new = self._compact_blanklines(
                 self._strip_repeat(text, self._last_reply.get(umo)))
@@ -1012,7 +1009,9 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             _err.hit("ss_tick", e, warn=False)
         # ---- 日记 ----
         try:
-            if bool(self.cfg.get("diary_enable", True)):
+            # 交接日记需要 turns；即使日记总开关关闭，也保留交接所需的轮次
+            if bool(self.cfg.get("diary_enable", True)) or \
+                    bool(self.cfg.get("diary_handoff_enable", False)):
                 self.diary_record(event, bot_text)
         except Exception as e:
             _err.hit("diary_record", e, warn=True)
@@ -2641,7 +2640,7 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
         "reply_len_min": ("int", (10, 120)),
         "evo_rounds": ("int", (1, 10000)),
         "evo_hours": ("int", (1, 720)),
-        "memory_sticky_minutes": ("int", (0, 1440)),
+        "memory_sticky_minutes": ("float", (0, 1440)),
         "memory_dedup_sim": ("float", (0.0, 1.0)),
         "memory_recall_engine": ("enum", ("auto", "fts", "legacy")),
         "memory_semantic_cap": ("int", (0, 100000)),
@@ -3352,7 +3351,7 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             return
         lines = ["人格历史（最新在前）"]
         for i, h in enumerate(reversed(self.p_history), 1):
-            t = datetime.fromtimestamp(h.get("ts", 0)).strftime("%m-%d %H:%M")
+            t = datetime.fromtimestamp(h.get("ts", 0), self._tz()).strftime("%m-%d %H:%M")
             lines.append(f"{i}. [{t}] {(h.get('text') or '')[:50]}…")
         lines.append("/persona_rollback 序号 可回滚")
         yield event.plain_result("\n".join(lines))

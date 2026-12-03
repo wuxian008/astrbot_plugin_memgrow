@@ -562,10 +562,6 @@ class GateMixin:
             if bool(self.cfg.get("reply_delay_enable", True)) and self._streaming() is True:
                 add("warn", "随机延迟: 已开启但框架为流式输出，延迟不会生效",
                     "/cf_set reply_delay_enable off")
-            if bool(self.cfg.get("diary_handoff_enable", False)) \
-                    and not bool(self.cfg.get("diary_enable", True)):
-                add("warn", "交接日记: 已开启但日记模块关闭，不会生成交接笔记",
-                    "/cf_set diary_enable on，或 /cf_set diary_handoff_enable off")
             if bool(self.cfg.get("chatin_relevance_enable", False)) \
                     and not bool(self.cfg.get("chatin_enable", False)):
                 add("warn", "相关度闸门: 已开启但接话整体关闭，不会生效",

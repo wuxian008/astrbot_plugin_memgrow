@@ -15,8 +15,8 @@ function bridgePost(endpoint, body){
 }
 
 
-const KEYS={diary:"diary_enable",evo:"evo_enable",persona:"persona_enable",chatin:"chatin_enable",memory:"memory_recall_enable",mood:"mood_enable",remind:"remind_enable",backup:"backup_enable",tools:"tools_enable",review:"memory_review_enable"};
-const NAMES={diary:"日记",evo:"自我进化",persona:"人格",chatin:"群聊接话",memory:"记忆召回",mood:"意图判读",remind:"提醒",backup:"备份",tools:"Agent 工具",review:"记忆整理"};
+const KEYS={diary:"diary_enable",evo:"evo_enable",persona:"persona_enable",chatin:"chatin_enable",memory:"memory_recall_enable",mood:"mood_enable",backup:"backup_enable",tools:"tools_enable",review:"memory_review_enable"};
+const NAMES={diary:"日记",evo:"自我进化",persona:"人格",chatin:"群聊接话",memory:"记忆召回",mood:"意图判读",backup:"备份",tools:"Agent 工具",review:"记忆整理"};
 function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2200)}
 function showCopyBox(text){
   let box=document.getElementById("copybox");

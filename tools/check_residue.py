@@ -38,7 +38,8 @@ DELETED_WORDS = {
 # 允许出现的例外（回归测试断言“旧功能不存在”，是有意保留的）
 ALLOW_LINES = [r'check\("时间冻结已删除']
 scan_files = sorted(ROOT.glob("*.py")) + sorted(ROOT.glob("tests/*.py")) \
-    + [ROOT / "views" / "panel" / "index.html"]
+    + [ROOT / "views" / "panel" / "index.html",
+       ROOT / "views" / "panel" / "app.js"]
 hits = []
 for f in scan_files:
     if f.name in ("check_residue.py",):

@@ -52,7 +52,7 @@ python3 data/plugins/astrbot_plugin_memgrow/tools/migrate_lite.py --apply
 ## 注意
 
 - lite 的 `facts.json` 是裸文本，导进来是 `kind=imported`，不会被自动 pin；想长期保留的用 `/memory_pin 关键词`。
-- lite 的群聊日记文件名带群标识（`日期-群.md`），脚本**不会复制**它们，只在报告里列出；本插件 `/diary` 会找 `日期.md` 或 `日期-私聊.md`，要保留请手动处理。
+- lite 的群聊日记文件名带群标识（`日期-群.md`），脚本**不会复制**它们，只在报告里列出；本插件 `/diary` 会找 `日期.md` 或 `日期-私聊.md`，群日记由本插件自己按 `日期-群.md` 生成。要保留 lite 的群日记，请手动复制。
 - 迁移不会删除任何 lite 数据，删除是不可逆的最后一步。
 
 ## 从旧 id（cache_first）升级到 memgrow

@@ -10,7 +10,7 @@
     "default": false
   },
   "diary_enable": {
-    "description": "【常用】启用记录与每日总结（原模块见键名）",
+    "description": "【常用】启用记录与每日总结",
     "type": "bool",
     "default": true
   },
@@ -47,7 +47,7 @@
     "hint": "0=永久保留。按月分文件清理。"
   },
   "diary_handoff_enable": {
-    "description": "【常用】上下文快满时写交接日记（上下文被重置后自动注入一次）（原模块见键名）",
+    "description": "【常用】上下文快满时写交接日记（上下文被重置后自动注入一次）",
     "type": "bool",
     "default": false,
     "hint": "只做“快满时写、重置后读”的续命：快满用 diary_handoff_min_rounds 判定，写的是当天的对话摘要。"
@@ -94,13 +94,13 @@
     "default": 120
   },
   "antitemplate_enable": {
-    "description": "【常用】去掉与上一条重复的开头/结尾（原模块见键名）",
+    "description": "【常用】去掉与上一条重复的开头/结尾",
     "type": "bool",
     "default": false,
     "hint": "流式输出下可能不生效；默认关。"
   },
   "reply_delay_enable": {
-    "description": "【常用】发送前随机延迟，更像真人（原模块见键名）",
+    "description": "【常用】发送前随机延迟，更像真人",
     "type": "bool",
     "default": true
   },
@@ -115,7 +115,7 @@
     "default": 3000
   },
   "reply_len_adapt_enable": {
-    "description": "【常用】按用户消息长度控制回复字数（原模块见键名）",
+    "description": "【常用】按用户消息长度控制回复字数",
     "type": "bool",
     "default": true
   },
@@ -126,7 +126,7 @@
     "hint": "短回复约 0.4 倍，长回复最多 2 倍（按 30 字为基准）"
   },
   "evo_enable": {
-    "description": "【常用】启用事实/偏好提取（原模块见键名）",
+    "description": "【常用】启用事实/偏好提取",
     "type": "bool",
     "default": true
   },
@@ -160,7 +160,7 @@
     "default": true
   },
   "persona_enable": {
-    "description": "【常用】启用人格补丁注入（原模块见键名）",
+    "description": "【常用】启用人格补丁注入",
     "type": "bool",
     "default": true
   },
@@ -222,7 +222,7 @@
     "default": 0.012
   },
   "profile_inject_enable": {
-    "description": "【常用】每轮注入人物画像小字（≤60 字）（原模块见键名）",
+    "description": "【常用】每轮注入人物画像小字（≤60 字）",
     "type": "bool",
     "default": true
   },
@@ -291,12 +291,12 @@
     "default": 1.5
   },
   "chatin_enable": {
-    "description": "【常用】启用群聊接话（未@也按规则接）（原模块见键名）",
+    "description": "【常用】启用群聊接话（未@也按规则接）",
     "type": "bool",
     "default": false
   },
   "chatin_groups": {
-    "description": "【常用】允许接话的群号，逗号分隔（留空=不接话，必须显式填群号）（原模块见键名）",
+    "description": "【常用】允许接话的群号，逗号分隔（留空=不接话，必须显式填群号）",
     "type": "string",
     "default": ""
   },
@@ -321,7 +321,7 @@
     "default": true
   },
   "chatin_relevance_enable": {
-    "description": "【常用】相关度闸门：与话题/bot 不相关的消息不接（只判断不注入，零成本）（原模块见键名）",
+    "description": "【常用】相关度闸门：与话题/bot 不相关的消息不接（只判断不注入，零成本）",
     "type": "bool",
     "default": false
   },
@@ -386,12 +386,12 @@
     "hint": "示例：{\"群号\":{\"prob\":10,\"daily\":3,\"cooldown\":30}}"
   },
   "memory_time_range_enable": {
-    "description": "【常用】命中“昨天/上周/最近N天”等时间词时只在时间窗内召回（窗内无候选则回退正常召回）（原模块见键名）",
+    "description": "【常用】命中“昨天/上周/最近N天”等时间词时只在时间窗内召回（窗内无候选则回退正常召回）",
     "type": "bool",
     "default": false
   },
   "memory_recall_enable": {
-    "description": "【常用】命中关键词时召回相关事实（后缀注入，几十 token）（原模块见键名）",
+    "description": "【常用】命中关键词时召回相关事实（后缀注入，几十 token）",
     "type": "bool",
     "default": true
   },
@@ -476,7 +476,7 @@
     }
   },
   "memory_conf_threshold": {
-    "description": "【高级】【常用】事实置信度阈值：低于此值的事实默认不召回（显式/手动事实置信度恒为1）（原模块见键名）",
+    "description": "【高级】【常用】事实置信度阈值：低于此值的事实默认不召回（显式/手动事实置信度恒为1）",
     "type": "float",
     "default": 0.45,
     "hint": "0=不按置信度过滤；低于阈值的事实默认不召回。",
@@ -500,7 +500,7 @@
     "default": false
   },
   "memory_auto_archive_enable": {
-    "description": "【常用】自动归档：长期从未被命中的旧事实移出热召回（不删除）（原模块见键名）",
+    "description": "【常用】自动归档：长期从未被命中的旧事实移出热召回（不删除）",
     "type": "bool",
     "default": false
   },
@@ -510,7 +510,7 @@
     "default": 60
   },
   "memory_links_enable": {
-    "description": "【常用】共现图谱：一起被召回的事实对自动加边（供 /memory_links 关系召回）（原模块见键名）",
+    "description": "【常用】共现图谱：一起被召回的事实对自动加边（供 /memory_links 关系召回）",
     "type": "bool",
     "default": true
   },
@@ -535,7 +535,7 @@
     "default": false
   },
   "entity_words": {
-    "description": "【常用】实体词表（人名/事物，逗号分隔）：出现在事实里就打实体标签，供 /memory_rel 多跳查询（原模块见键名）",
+    "description": "【常用】实体词表（人名/事物，逗号分隔）：出现在事实里就打实体标签，供 /memory_rel 多跳查询",
     "type": "string",
     "default": ""
   },
@@ -545,7 +545,7 @@
     "default": ""
   },
   "entity_llm_enable": {
-    "description": "【常用】实体抽取模型化：后台用轻模型抽取人名/组织/事物补进标签（默认关，词表匹配照常）（原模块见键名）",
+    "description": "【常用】实体抽取模型化：后台用轻模型抽取人名/组织/事物补进标签（默认关，词表匹配照常）",
     "type": "bool",
     "default": false
   },
@@ -563,7 +563,7 @@
     "default": 8.0
   },
   "memory_recall_always": {
-    "description": "【常用】每轮都查索引，分数够就召回（不依赖触发词）（原模块见键名）",
+    "description": "【常用】每轮都查索引，分数够就召回（不依赖触发词）",
     "type": "bool",
     "default": false
   },
@@ -649,7 +649,7 @@
     "hint": "只出建议，/memory_review 确认后才改数据；默认关。"
   },
   "memory_embedding_enable": {
-    "description": "【高级】【常用】语义召回（原模块见键名）",
+    "description": "【高级】【常用】语义召回",
     "type": "bool",
     "default": false,
     "hint": "需要框架先配置 Embedding Provider；默认关，没配会自动退回字面召回。",
@@ -667,7 +667,7 @@
     }
   },
   "owner_ids": {
-    "description": "【常用】主人的 QQ 号，逗号分隔（原模块见键名）",
+    "description": "【常用】主人的 QQ 号，逗号分隔",
     "type": "string",
     "default": ""
   },
@@ -753,7 +753,7 @@
     "default": true
   },
   "mood_enable": {
-    "description": "【常用】启用意图与情绪判读（被 @/唤醒时给回复提供临时参考）（原模块见键名）",
+    "description": "【常用】启用意图与情绪判读（被 @/唤醒时给回复提供临时参考）",
     "type": "bool",
     "default": false
   },
@@ -888,7 +888,7 @@
     "default": 20
   },
   "inject_alloc": {
-    "description": "【高级】【常用】预算分配：legacy=先到先得（旧行为）；percent=按权重分配，带单块上限、下限和截断（原模块见键名）",
+    "description": "【高级】【常用】预算分配：legacy=先到先得（旧行为）；percent=按权重分配，带单块上限、下限和截断",
     "type": "string",
     "default": "legacy",
     "condition": {
@@ -968,12 +968,12 @@
     "invisible": true
   },
   "notify_enable": {
-    "description": "【常用】低打扰通知：日记/周记/交接日记生成时私聊提醒主人（默认关）（原模块见键名）",
+    "description": "【常用】低打扰通知：日记/周记/交接日记生成时私聊提醒主人（默认关）",
     "type": "bool",
     "default": false
   },
   "notify_topics": {
-    "description": "【常用】话题提醒：evo 新事实命中这些关键词时提醒主人（逗号分隔，留空=不提醒，10 分钟限频）（原模块见键名）",
+    "description": "【常用】话题提醒：evo 新事实命中这些关键词时提醒主人（逗号分隔，留空=不提醒，10 分钟限频）",
     "type": "string",
     "default": ""
   },

@@ -973,7 +973,8 @@ async def t_health_new():
     check("体检提示随机延迟流式不生效", "随机延迟" in out and "流式" in out, out[-400:])
     p2 = make_plugin(owner_ids="10001", diary_handoff_enable=True, diary_enable=False)
     out2 = await collect(p2.c_check(_pev()))
-    check("体检提示交接日记需要日记模块", "交接日记" in out2, out2[-400:])
+    check("日记关闭不再误报交接",
+          "已开启但日记模块关闭" not in out2, out2[-400:])
     p3 = make_plugin(owner_ids="10001", chatin_enable=True,
                      chatin_relevance_enable=True)
     out3 = await collect(p3.c_check(_pev()))

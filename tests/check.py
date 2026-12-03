@@ -28,6 +28,16 @@ try:
 except Exception as e:  # noqa: BLE001
     check("main.py 可编译", False, e)
 
+_compile_bad = []
+for _sub in ("paths.py", "core.py", "store.py", "memory.py",
+             "persona.py", "diary.py", "chat.py", "ops.py", "state.py",
+             "llm.py", "gate.py", "admin.py", "mood.py", "selfmem.py"):
+    try:
+        py_compile.compile(str(ROOT / _sub), doraise=True)
+    except Exception as e:  # noqa: BLE001
+        _compile_bad.append(f"{_sub}: {e}")
+check("全部模块可编译", not _compile_bad, _compile_bad[:3])
+
 src = MAIN.read_text(encoding="utf-8")
 # 拆分后，配置项引用分散在 main.py + 各子模块里，全部扫一遍
 modules_src = src
