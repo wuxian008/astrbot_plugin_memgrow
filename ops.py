@@ -112,7 +112,12 @@ class OpsMixin:
             password = str(self.cfg.get("backup_password") or "").strip()
             if password:
                 enc_path = out[:-4] + ".enc" if out.endswith(".zip") else out + ".enc"
-                if backup_crypto.encrypt_file(out, enc_path, password):
+                ok_enc = False
+                try:
+                    ok_enc = bool(backup_crypto.encrypt_file(out, enc_path, password))
+                except Exception as e:
+                    logger.warning(f"[memgrow] 备份加密异常：{e!r}")
+                if ok_enc:
                     try:
                         os.remove(out)
                     except Exception:
@@ -120,11 +125,13 @@ class OpsMixin:
                     out = enc_path
                     logger.info(f"[memgrow] 备份已加密：{enc_path}")
                 else:
-                    # 不能让用户以为已经加密：删除明文 zip 并返回失败
-                    try:
-                        os.remove(out)
-                    except Exception:
-                        pass
+                    # 不能让用户以为已经加密：明文/半截密文都删掉并返回失败
+                    for _p in (out, enc_path):
+                        try:
+                            if os.path.exists(_p):
+                                os.remove(_p)
+                        except Exception:
+                            pass
                     logger.warning(
                         "[memgrow] 备份加密失败，已删除明文 zip（检查 backup_password 与日志）")
                     return None, 0, 0

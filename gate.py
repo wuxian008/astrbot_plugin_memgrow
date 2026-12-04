@@ -163,7 +163,8 @@ class GateMixin:
             zips = sorted((f for f in os.listdir(bdir)
                            if f.endswith((".zip", ".enc"))
                            and (f.startswith("memgrow_")
-                                or f.startswith("cache_first_"))))
+                                or f.startswith("cache_first_"))),
+                          key=lambda f: os.path.getmtime(os.path.join(bdir, f)))
             if not zips:
                 out = ("warn", "备份: 记录过备份但目录里没找到 zip 文件", "")
             elif zips[-1].endswith(".enc"):

@@ -371,7 +371,7 @@ class SelfMixin:
         try:
             if not bool(self.cfg.get("self_diary_update_enable", False)):
                 return 0
-            if str(scope or "") not in ("", "private"):
+            if str(scope or "") not in ("", "private", "私聊"):
                 return 0
             text = " ".join(str(summary or "").split())
             if len(text) < 4:

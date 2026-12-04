@@ -1231,6 +1231,7 @@ class MemoryMixin:
             except Exception:
                 self.store.update_fact(fid, stale=1)
                 old["stale"] = 1   # 增量模式下内存也要同步标 stale，否则旧事实继续被召回
+                self._index_remove(old)
                 return bool(self._add_fact(text, old.get("scope") or "",
                                            old.get("uid") or "",
                                            kind=old.get("kind") or "fact",
@@ -1617,7 +1618,7 @@ class MemoryMixin:
                 if vu and time.time() > vu:
                     continue
                 if f.get("stale"):
-                    lex *= 0.6
+                    continue                   # 已失效：不召回，别只降权
                 if recent:
                     if days > 45:
                         continue
@@ -2021,6 +2022,7 @@ class MemoryMixin:
                 if self.store:
                     self.store.add_history(conflict, f"被「{t}」替代")
                 conflict["stale"] = 1
+                self._index_remove(conflict)
                 conflict["w"] = max(0.2, float(conflict.get("w") or 1.0) * 0.5)
                 if self.store and conflict.get("id"):
                     try:

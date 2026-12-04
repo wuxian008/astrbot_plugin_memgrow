@@ -619,7 +619,8 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
 
         # ---- 意图与情绪判读（读预取缓存，不阻塞请求）----
         try:
-            if TextPart is not None and bool(self.cfg.get("mood_enable", False)):
+            if TextPart is not None and bool(self.cfg.get("mood_enable", False)) \
+                    and not bool(self.cfg.get("mood_shadow", False)):
                 key = self._mood_key(event)
                 cached = self._mood_cache.pop(key, None) if key else None
                 if cached is None:
@@ -2368,11 +2369,17 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
         umo = getattr(event, "unified_msg_origin", "") or ""
         ids = self._owner_ids()
         mode = str(self.cfg.get("cmd_gate") or "owner_in_group")
+        if uid not in ids:
+            yield event.plain_result(
+                f"发送者：{name}\n是否主人：否\n"
+                f"（群号/会话ID 仅主人可见；要配置请让主人在私聊发 /whoami）")
+            return
         yield event.plain_result(
-            f"发送者：{name}（{uid or '未知'}）\n"
+            f"发送者：{name}（{uid}）\n"
             f"群号：{gid or '私聊'}\n"
             f"会话ID：{umo or '未知'}\n"
-            f"是否主人：{'是' if uid in ids else '否'}（白名单 {len(ids)} 人）\n"
+            f"是否主人：是（白名单 {len(ids)} 人）\n"
+            f"门禁：{mode}\n"
             f"门禁模式：{mode}")
     @filter.command("cf_self", alias={"self"})
     async def c_self(self, event: AstrMessageEvent, arg: str = ""):
@@ -2643,6 +2650,7 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
         "diary_hour": ("int", (0, 23)), "diary_minute": ("int", (0, 59)),
         "chatin_prob": ("int", (0, 100)), "chatin_daily": ("int", (0, 1000)),
         "chatin_cooldown": ("int", (0, 1440)),
+        "backup_hour": ("int", (0, 23)),
         "backup_keep": ("int", (0, 100)),
         "evo_max_facts": ("int", (0, 200000)),
         "persona_threshold": ("int", (0, 100)),
