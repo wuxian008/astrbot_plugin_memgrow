@@ -1922,11 +1922,11 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             return
         target = day.strip() or self._day(self._now() - timedelta(days=1))
         # 私聊优先：分开成篇时不再拿旧的合并日记/群日记冒充私聊
+        _sep = bool(self.cfg.get("diary_sep_group", True))
         p = os.path.join(P.diary, f"{target}-私聊.md")
-        if not os.path.exists(p):
+        if not os.path.exists(p) and not _sep:
             p = os.path.join(P.diary, f"{target}.md")
         if not os.path.exists(p):
-            _sep = bool(self.cfg.get("diary_sep_group", True))
             ep = self.store.get_episode(target, "私聊" if _sep else "") if self.store else None
             if ep and ep.get("summary"):
                 yield event.plain_result(str(ep["summary"])[:1500])
@@ -2055,7 +2055,7 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
                 return
             target = key or self._day(self._now() - timedelta(days=1))
             path = os.path.join(P.diary, f"{target}-私聊.md")
-            if not os.path.exists(path):
+            if not os.path.exists(path) and not bool(self.cfg.get("diary_sep_group", True)):
                 path = os.path.join(P.diary, f"{target}.md")
             if not os.path.exists(path):
                 yield event.plain_result(f"{target} 没有日记。")
