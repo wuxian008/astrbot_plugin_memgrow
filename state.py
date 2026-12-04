@@ -767,7 +767,7 @@ class StateMixin:
     def _apply_cfg_defaults(self):
         """老配置升级：只补缺失的结构参数，不强行打开行为开关（1.0.1 起）。"""
         vals = {
-            "mood_timeout": 6,
+            "mood_timeout": 12,
             "mood_confidence": 0.7, "mood_min_inject": 0.4,
             "mood_shadow": False, "persona_judge_shadow": False,
         }

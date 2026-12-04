@@ -611,6 +611,33 @@ async def t_self_reflect():
     p.store.conn.commit()
 
 
+async def t_scope_fixes():
+    p = make_plugin(owner_ids="10001")
+    if not p.store:
+        check("隔离修复（无 DB 跳过）", True)
+        return
+    kw = "隔离测试咖啡XYZ"
+    p.store.add_fact(kw + "本人", "fact", "private", "t", "10001",
+                     umo="qq:FriendMessage:10001")
+    p.store.add_fact(kw + "群友", "fact", "group", "t", "20002",
+                     umo="qq:GroupMessage:123")
+    p.facts = p.store.facts()
+    p._rebuild_index()
+    await collect(p.c_memory_forget(_pev("/memory_forget " + kw), kw))
+    left = [f for f in p.store.facts() if kw in str(f.get("text") or "")]
+    check("memory_forget 不跨人删", len(left) == 1 and "群友" in str(left[0].get("text")), left)
+    p.cfg["self_keep"] = 0
+    for i in range(3):
+        p.self_add("dream", f"保留测试梦{i}")
+    check("self_keep=0 不清理", p.store.self_count("dream") >= 1)
+    class _Cron:
+        def get_platform_name(self): return "cron"
+    check("CronJob 事件识别", p._is_synthetic_event(_Cron()) is True)
+    p.store.conn.execute("DELETE FROM facts WHERE text LIKE ?", (kw + "%",))
+    p.store.conn.execute("DELETE FROM self_mem WHERE layer='dream'")
+    p.store.conn.commit()
+
+
 async def t_self_history():
     p = make_plugin(owner_ids="10001")
     if not p.store:
@@ -1975,6 +2002,7 @@ async def main():
     await t_handoff_inject()
     await t_self_memory()
     await t_self_from_diary()
+    await t_scope_fixes()
     await t_dream_residue()
     await t_self_reflect()
     await t_self_history()

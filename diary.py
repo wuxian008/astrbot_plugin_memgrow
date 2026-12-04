@@ -25,7 +25,7 @@ class DiaryMixin:
     def _diary_expected_scopes(self, day: str):
         """按 diary_sep_group 推断某天应生成的日记 scope 集合。"""
         try:
-            if not bool(self.cfg.get("diary_sep_group", False)):
+            if not bool(self.cfg.get("diary_sep_group", True)):
                 return {""}
             scopes = set()
             for t in self._day_turns(day):
@@ -368,7 +368,7 @@ class DiaryMixin:
             eps = [e for e in self.store.episodes_since(start, limit=14)
                    if e.get("scope") not in ("week", "handoff")
                    and e.get("day", "") < self._day(end)]
-            if bool(self.cfg.get("diary_sep_group", False)):
+            if bool(self.cfg.get("diary_sep_group", True)):
                 # 分组模式下周报只用私聊/混合节点，避免把群聊内容写进可读的周记
                 eps = [e for e in eps if (e.get("scope") or "") in ("", "私聊")]
             if len(eps) < 2:
@@ -420,7 +420,7 @@ class DiaryMixin:
             if turns:
                 _moods = self.mood_day_summary(day)
                 _mood_line = f"（今日情绪记录：{_moods}）\n" if _moods else ""
-                if bool(self.cfg.get("diary_sep_group", False)):
+                if bool(self.cfg.get("diary_sep_group", True)):
                     groups = {}
                     for t in turns:
                         key = f"群{t.get('gid')}" if t.get("gid") else "私聊"

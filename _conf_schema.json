@@ -78,9 +78,9 @@
     "default": ""
   },
   "diary_sep_group": {
-    "description": "【日记】群聊是否单独成篇",
+    "description": "【日记】群聊是否单独成篇（默认开：私聊/群各一篇）",
     "type": "bool",
-    "default": false
+    "default": true
   },
   "diary_weekly_enable": {
     "description": "【日记】每周日生成一篇周记",

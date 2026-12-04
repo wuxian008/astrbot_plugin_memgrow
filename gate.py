@@ -578,7 +578,7 @@ class GateMixin:
                     "面板直连写: 已开启（"
                     + ("白名单 " + admins if admins else "未设白名单，登录面板的账号都可写")
                     + "）",
-                    "" if admins else "/cf_set webui_admin_users 面板用户名")
+                    "" if admins else "去后台插件配置填 webui_admin_users（面板写入口当前关闭）")
             # ---- v2.3.6 配置互检 ----
             ignores = self._bot_ignores()
             owner_in_ignore = ignores & self._owner_ids()

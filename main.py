@@ -744,8 +744,8 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
         if not scored:
             return self._tool_ok([], "没有找到相关记忆，可以直接说不知道")
         scored.sort(key=lambda x: -x[0])
-        items = [{"text": ft, "tag": ("本人" if own else (sc or "全局"))}
-                 for _, ft, sc, own in scored[:8]]
+        items = [{"text": ft, "tag": ("本人" if own else (scope or "全局"))}
+                 for _, ft, scope, own in scored[:8]]
         return self._tool_ok(items)
 
     @filter.llm_tool(name="cf_tool_diary_search")
@@ -912,10 +912,28 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             logger.warning(f"[memgrow] 反模板失败（已忽略）：{e!r}")
 
 
+    def _is_synthetic_event(self, event) -> bool:
+        """CronJob/调度器事件不是用户聊天，不能写进日记/进化/情绪。"""
+        try:
+            pn = str(event.get_platform_name() or "").lower()
+            if pn in ("cron", "scheduler", "cronjob"):
+                return True
+            sender = getattr(getattr(event, "message_obj", None), "sender", None)
+            if str(getattr(sender, "nickname", "") or "") in ("Scheduler", "调度器"):
+                return True
+            extras = getattr(event, "_extras", None)
+            if isinstance(extras, dict) and extras.get("cron_job"):
+                return True
+        except Exception:
+            pass
+        return False
+
     @filter.on_llm_response()
     async def on_llm_response(self, event: AstrMessageEvent, resp=None):
         if bool(self.cfg.get("llm_hook_main_only", True)) \
                 and self._is_plugin_llm_request(event):
+            return
+        if self._is_synthetic_event(event):
             return
         # ---- 主对话缓存口径：只看框架真实请求的 usage，不再拿插件自身调用冒充 ----
         try:
@@ -1646,7 +1664,7 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
         if not show_all:
             return ("记忆养成 · 核心指令（发 /cf_help all 看全部）：\n"
                     + "\n".join(core)
-                    + "\n\n所有指令默认仅主人/私聊可用（门禁可调）。")
+                    + "\n\n默认仅主人可用；私聊也需在 owner_ids，群聊按门禁。")
         more = [
             "/cf_preset ｜ /cf_set 键 值 —— 场景预设 / 临时改配置",
             "/memory edit 编号 文本 ｜ pin ｜ unpin ｜ archive ｜ unarchive ｜ downrank",
@@ -1675,7 +1693,7 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
         ]
         return ("记忆养成 · 全部指令：\n" + "\n".join(core + more)
                 + "\n\n我想 → 发什么：\n" + "\n".join(scene)
-                + "\n\n所有指令默认仅主人/私聊可用（门禁可调）。")
+                + "\n\n默认仅主人可用；私聊也需在 owner_ids，群聊按门禁。")
 
     async def _build_profile(self, uid: str, source=None) -> str:
         if not self.store:
@@ -1903,13 +1921,13 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             yield event.plain_result("已标记交接日记，下一条消息会注入。")
             return
         target = day.strip() or self._day(self._now() - timedelta(days=1))
-        p = os.path.join(P.diary, f"{target}.md")
+        # 私聊优先：分开成篇时不再拿旧的合并日记/群日记冒充私聊
+        p = os.path.join(P.diary, f"{target}-私聊.md")
         if not os.path.exists(p):
-            alt = os.path.join(P.diary, f"{target}-私聊.md")
-            if os.path.exists(alt):
-                p = alt
+            p = os.path.join(P.diary, f"{target}.md")
         if not os.path.exists(p):
-            ep = self.store.get_episode(target, "") if self.store else None
+            _sep = bool(self.cfg.get("diary_sep_group", True))
+            ep = self.store.get_episode(target, "私聊" if _sep else "") if self.store else None
             if ep and ep.get("summary"):
                 yield event.plain_result(str(ep["summary"])[:1500])
                 return
@@ -2036,11 +2054,9 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
                 yield event.chain_result([Comp.File(file=out, name="all-diaries.zip")])
                 return
             target = key or self._day(self._now() - timedelta(days=1))
-            path = os.path.join(P.diary, f"{target}.md")
+            path = os.path.join(P.diary, f"{target}-私聊.md")
             if not os.path.exists(path):
-                alt = os.path.join(P.diary, f"{target}-私聊.md")
-                if os.path.exists(alt):
-                    path = alt
+                path = os.path.join(P.diary, f"{target}.md")
             if not os.path.exists(path):
                 yield event.plain_result(f"{target} 没有日记。")
                 return
@@ -2630,6 +2646,7 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
         "backup_keep": ("int", (0, 100)),
         "evo_max_facts": ("int", (0, 200000)),
         "persona_threshold": ("int", (0, 100)),
+        "memory_keep_one_low": ("bool", None),
         "memory_recall_max": ("int", (1, 50)),
         "memory_recall_chars": ("int", (50, 2000)),
         "inject_budget_chars": ("int", (200, 10000)),
@@ -2967,14 +2984,10 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
         if len(kw) < 2:
             yield event.plain_result("用法：/memory_forget 关键词（至少 2 个字）")
             return
-        if self.store:
-            n = self.store.delete_by_keyword(kw)
-            self._reload_facts()
-        else:
-            before = len(self.facts)
-            self.facts = [f for f in self.facts if kw not in f.get("text", "")]
-            n = before - len(self.facts)
-            self._rebuild_index()
+        # 与聊天「忘掉：」一致：按 uid/umo 隔离，不跨人跨会话删
+        n = self._forget_facts(
+            kw, self._sender(event),
+            getattr(event, "unified_msg_origin", "") or "")
         if n:
             self._schedule_status_write()
             self._log_event(f"删除 {n} 条记忆")

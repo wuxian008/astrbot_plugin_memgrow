@@ -376,8 +376,8 @@ class SelfMixin:
             text = " ".join(str(summary or "").split())
             if len(text) < 4:
                 return 0
-            short = text[:100]
-            sid = self.self_add("current", f"{day}：{short}")
+            short = re.split(r"[。！？\n]", text)[0].strip()[:60] or text[:60]
+            sid = self.self_add("current", f"日记 {day}：{short}")
             return 1 if sid else 0
         except Exception as e:
             _err.hit("self_from_diary", e, warn=False)
@@ -389,9 +389,11 @@ class SelfMixin:
         sid = self.store.self_add(layer, text)
         if layer in ("current", "dream"):
             try:
-                self.store.self_trim(layer, int(self.cfg.get("self_keep", 30) or 30))
+                _keep = int(self.cfg.get("self_keep", 30))
             except Exception:
-                pass
+                _keep = 30
+            if _keep > 0:
+                self.store.self_trim(layer, _keep)
         return sid
 
     def self_edit(self, sid: int, text: str) -> bool:
