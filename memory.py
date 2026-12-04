@@ -355,6 +355,7 @@ class MemoryMixin:
             first = facts[0]
             self._add_fact(text, first.get("scope") or "", first.get("uid") or "",
                            kind="insight", source="insight",
+                           sensitive=1 if any(f.get("sensitive") for f in facts) else 0,
                            umo=first.get("umo") or "")
             return True, "已记下洞察"
         if kind == "downrank":
@@ -2206,7 +2207,8 @@ class MemoryMixin:
         groups = {}
         for f in rows:
             kind = str(f.get("kind") or "")
-            if kind in ("explicit", "insight") or f.get("pinned"):
+            if kind in ("explicit", "insight") or f.get("pinned") \
+                    or f.get("stale") or f.get("archived"):
                 continue
             groups.setdefault(
                 (str(f.get("uid") or ""), str(f.get("umo") or ""),

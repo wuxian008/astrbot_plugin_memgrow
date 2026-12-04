@@ -321,8 +321,8 @@ class Store:
             if layer in ("core", "story"):
                 self.self_history_add(sid, layer, text, 1 if (pinned or layer in ("core", "story")) else 0, "add")
             return sid
-        row = self.conn.execute("SELECT id FROM self_mem WHERE key=?", (key,)).fetchone()
-        return row["id"] if row else None
+        # 重复：返回 None，让调用方知道“没有新增”
+        return None
 
     def self_list(self, layer: str = "", include_inactive: bool = False):
         sql = "SELECT * FROM self_mem"

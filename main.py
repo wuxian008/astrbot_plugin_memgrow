@@ -415,7 +415,6 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
                         and int(self.cfg.get("diary_handoff_min_rounds", 30) or 0) > 0
                         and self._ctx_lens.get(umo, 0) >= int(
                             self.cfg.get("diary_handoff_min_rounds", 30) or 0)
-                        and bool(self.cfg.get("diary_enable", True))
                         and (time.time() - self._handoff_last_for(umo))
                         >= float(self.cfg.get("diary_handoff_hours", 6) or 6) * 3600):
                     self._spawn(self._handoff_generate(umo))
@@ -2362,7 +2361,7 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
 
     @filter.command("cf_whoami", alias={"whoami"})
     async def c_whoami(self, event: AstrMessageEvent):
-        """显示自己的 QQ、群号、会话 ID 与权限状态（不受门禁限制）。"""
+        """显示权限状态；非主人只回是否主人，不暴露群号/会话 ID。"""
         uid = self._sender(event)
         name = self._sender_name(event) or "未知"
         gid = self._group_id(event)
@@ -2379,8 +2378,7 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             f"群号：{gid or '私聊'}\n"
             f"会话ID：{umo or '未知'}\n"
             f"是否主人：是（白名单 {len(ids)} 人）\n"
-            f"门禁：{mode}\n"
-            f"门禁模式：{mode}")
+            f"门禁：{mode}")
     @filter.command("cf_self", alias={"self"})
     async def c_self(self, event: AstrMessageEvent, arg: str = ""):
         """三层自我记忆：/self [add core|current|story 文本|edit|del|pin|unpin]。"""
@@ -2562,16 +2560,26 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             yield event.plain_result("用法：/memory_pin 关键词")
             return
         n = 0
+        _uid = self._sender(event)
+        _umo = getattr(event, "unified_msg_origin", "") or ""
         for f in self._facts_matching(kw):
-            if kw in str(f.get("text") or ""):
-                f["pinned"] = 1
-                n += 1
-                if self.store and f.get("id"):
-                    try:
-                        self.store.update_fact(f["id"], pinned=1)
-                    except Exception as e:
-                        _err.hit("c_memory_pin", e, warn=True)
-                        pass
+            if kw not in str(f.get("text") or ""):
+                continue
+            _fuid = str(f.get("uid") or "")
+            _fumo = str(f.get("umo") or "")
+            if _fuid and _fuid != _uid:
+                continue   # 不替别人固定
+            if _fumo and bool(self.cfg.get("memory_umo_isolation", True)) \
+                    and _fumo != _umo:
+                continue   # 不跨会话固定
+            f["pinned"] = 1
+            n += 1
+            if self.store and f.get("id"):
+                try:
+                    self.store.update_fact(f["id"], pinned=1)
+                except Exception as e:
+                    _err.hit("c_memory_pin", e, warn=True)
+                    pass
         yield event.plain_result(
             f"已固定 {n} 条包含「{kw}」的记忆。" if n else f"没有包含「{kw}」的记忆。")
     @filter.command("cf_memory_unpin", alias={"memory_unpin"})
@@ -2585,16 +2593,26 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             yield event.plain_result("用法：/memory_unpin 关键词")
             return
         n = 0
+        _uid = self._sender(event)
+        _umo = getattr(event, "unified_msg_origin", "") or ""
         for f in self._facts_matching(kw):
-            if kw in str(f.get("text") or "") and f.get("pinned"):
-                f["pinned"] = 0
-                n += 1
-                if self.store and f.get("id"):
-                    try:
-                        self.store.update_fact(f["id"], pinned=0)
-                    except Exception as e:
-                        _err.hit("c_memory_unpin", e, warn=True)
-                        pass
+            if kw not in str(f.get("text") or "") or not f.get("pinned"):
+                continue
+            _fuid = str(f.get("uid") or "")
+            _fumo = str(f.get("umo") or "")
+            if _fuid and _fuid != _uid:
+                continue
+            if _fumo and bool(self.cfg.get("memory_umo_isolation", True)) \
+                    and _fumo != _umo:
+                continue
+            f["pinned"] = 0
+            n += 1
+            if self.store and f.get("id"):
+                try:
+                    self.store.update_fact(f["id"], pinned=0)
+                except Exception as e:
+                    _err.hit("c_memory_unpin", e, warn=True)
+                    pass
         yield event.plain_result(f"已取消固定 {n} 条。")
     _SET_SPEC = {
         "diary_enable": ("bool", None),

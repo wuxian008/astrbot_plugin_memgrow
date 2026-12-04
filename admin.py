@@ -412,7 +412,7 @@ class AdminMixin:
             if not password:
                 yield event.plain_result("这份备份已加密：先 /cf_set backup_password 密码（与备份时一致）再导入。")
                 return
-            tmp_dec = os.path.join(tempfile.gettempdir(), f"memgrow-import-{time.time_ns()}.zip")
+            tmp_dec = os.path.join(P.data, f".memgrow-import-{time.time_ns()}.zip")
             if not await asyncio.to_thread(backup_crypto.decrypt_file,
                                            path, tmp_dec, password):
                 yield event.plain_result("解密失败：密码不对，或文件已损坏。")
@@ -1051,7 +1051,7 @@ class AdminMixin:
             if not password:
                 yield event.plain_result("这份备份已加密：先 /cf_set backup_password 密码（与备份时一致）再恢复。")
                 return
-            tmp_dec = os.path.join(tempfile.gettempdir(), f"memgrow-restore-{time.time_ns()}.zip")
+            tmp_dec = os.path.join(P.data, f".memgrow-restore-{time.time_ns()}.zip")
             if not await asyncio.to_thread(backup_crypto.decrypt_file,
                                            path, tmp_dec, password):
                 yield event.plain_result("解密失败：密码不对，或文件已损坏。")

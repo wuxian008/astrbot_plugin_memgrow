@@ -126,7 +126,7 @@ class OpsMixin:
                     logger.info(f"[memgrow] 备份已加密：{enc_path}")
                 else:
                     # 不能让用户以为已经加密：明文/半截密文都删掉并返回失败
-                    for _p in (out, enc_path):
+                    for _p in (out, enc_path, enc_path + ".tmp"):
                         try:
                             if os.path.exists(_p):
                                 os.remove(_p)

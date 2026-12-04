@@ -47,10 +47,10 @@
     "hint": "0=永久保留。按月分文件清理。"
   },
   "diary_handoff_enable": {
-    "description": "【常用】上下文快满时写交接日记（上下文被重置后自动注入一次）",
+    "description": "【常用】上下文达到 N 轮且间隔 M 小时写交接日记（重置后自动注入一次）",
     "type": "bool",
     "default": false,
-    "hint": "只做“快满时写、重置后读”的续命：快满用 diary_handoff_min_rounds 判定，写的是当天的对话摘要。"
+    "hint": "按 diary_handoff_min_rounds 轮数和 diary_handoff_hours 间隔写当天摘要；不依赖 diary_enable。"
   },
   "diary_handoff_min_rounds": {
     "description": "【日记】上下文超过多少轮就写交接日记（0=关闭）",
@@ -793,7 +793,7 @@
     "default": 0.7
   },
   "mood_shadow": {
-    "description": "【判读】影子模式：只记日志不注入（先跑一段对比效果）",
+    "description": "【判读】影子模式：不注入、也不调用判读模型（先跑一段对比效果）",
     "type": "bool",
     "default": false
   },

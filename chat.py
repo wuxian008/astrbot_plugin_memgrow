@@ -94,6 +94,9 @@ class ChatMixin:
 
         命令消息不判读（省 token）；连续失败自动熔断。
         """
+        # 影子模式不调用判读模型：只关注入、还照常请求等于“假省钱”
+        if bool(self.cfg.get("mood_shadow", False)):
+            return
         if self._mood_cool_until and time.time() < self._mood_cool_until:
             return
         try:
@@ -124,8 +127,13 @@ class ChatMixin:
 
     def ci_hours_ok(self) -> bool:
         h = self._now().hour
-        s = int(self.cfg.get("chatin_start_hour", 8) or 0) if "chatin_start_hour" in self.cfg else 8
-        e = int(self.cfg.get("chatin_end_hour", 24) or 24) if "chatin_end_hour" in self.cfg else 24
+        def _hour(v, default):
+            try:
+                return int(v) if str(v).strip() != "" else default
+            except Exception:
+                return default
+        s = _hour(self.cfg.get("chatin_start_hour", 8), 8)
+        e = _hour(self.cfg.get("chatin_end_hour", 24), 24)
         if s <= e:
             return s <= h < e
         return h >= s or h < e
