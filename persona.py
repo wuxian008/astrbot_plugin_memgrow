@@ -316,13 +316,31 @@ class PersonaMixin:
                     self._day(self._now() - timedelta(days=7)), limit=10)
             default_uid = ""
             default_umo = ""
+            role_known = True
             if eps:
-                convo = "\n".join(
-                    f"[{e.get('day')}]"
-                    f"[{'群' if str(e.get('scope') or '').startswith('群') else '私聊'}] "
-                    f"{e.get('summary') or ''}" for e in eps)
+                chunks = []
+                _uids, _umos = set(), set()
+                for e in eps:
+                    _day = str(e.get("day") or "")
+                    _turns = self._day_turns(_day) if _day else []
+                    if _turns:
+                        _turns = _turns[-40:]
+                        chunks.append(f"[{_day}]" + self._turns_text(_turns))
+                        _uids.update(str(t.get("uid") or "") for t in _turns if t.get("uid"))
+                        _umos.update(str(t.get("umo") or "") for t in _turns if t.get("umo"))
+                    else:
+                        # 只有摘要时无法可靠判断“谁说的”，只供人格观察，不抽事实
+                        role_known = False
+                        chunks.append(
+                            f"[{_day}][角色不明的摘要，不要据此抽取事实] "
+                            f"{e.get('summary') or ''}")
+                convo = "\n".join(chunks)
                 default_scope = ("group" if all(
                     str(e.get("scope") or "").startswith("群") for e in eps) else "private")
+                if len(_uids) == 1:
+                    default_uid = next(iter(_uids))
+                if len(_umos) == 1:
+                    default_umo = next(iter(_umos))
             else:
                 recent = self.buffer[-40:]
                 convo = "\n".join(
@@ -338,9 +356,14 @@ class PersonaMixin:
                 return
             sys_prompt = (
                 "你是信息提取器，只输出 JSON，不要解释、不要代码块。格式："
-                '{"facts":[{"text":"...","kind":"preference|fact|event",'
-                '"scope":"group|private","conf":0.0到1.0}],'
+                '{"facts":[{"text":"用户...","speaker":"user","quote":"对话原文片段",'
+                '"kind":"preference|fact|event","scope":"group|private",'
+                '"conf":0.0到1.0}],'
                 '"persona_intents":["..."],"persona_patch":"..."}。'
+                "只提取用户明确说过/做过的事实，text 必须以“用户”开头，"
+                "写清是谁说的；bot 的话只当上下文，不要提取成用户事实。"
+                "每条事实必须带 speaker（只能是 user）和 quote（对话里真实出现的原文片段）；"
+                "无法确定说话人或 quote 对不上就跳过，宁可不记。"
                 "facts 最多 6 条，每条 6-80 字；scope 按该条对话前的 [群]/[私聊] 标注填写；"
                 "conf 是你对该事实的把握，不确定就给低分（低于 0.45 默认不会被召回）；"
                 "persona_intents 是 0-3 条"
@@ -355,19 +378,30 @@ class PersonaMixin:
             if not data:
                 return
             items = []
-            for it in data.get("facts") or []:
-                if not isinstance(it, dict):
-                    continue
-                sc = str(it.get("scope") or "").strip().lower()
-                if sc not in ("group", "private"):
-                    sc = default_scope
-                try:
-                    conf = 1.0 if it.get("conf") is None else min(
-                        1.0, max(0.0, float(it.get("conf") or 0)))
-                except Exception:
-                    conf = 1.0
-                items.append({"text": it.get("text"), "kind": it.get("kind"),
-                              "scope": sc, "conf": conf})
+            if role_known:
+                _flat = re.sub(r"\s+", "", convo)
+                for it in data.get("facts") or []:
+                    if not isinstance(it, dict):
+                        continue
+                    speaker = str(it.get("speaker") or "").strip().lower()
+                    if speaker != "user":
+                        continue   # bot 的话不能当用户事实
+                    quote = re.sub(r"\s+", "", str(it.get("quote") or ""))
+                    if not quote or quote not in _flat:
+                        continue   # 没有原文依据，宁可不记
+                    text = str(it.get("text") or "").strip()
+                    if not text.startswith("用户"):
+                        text = "用户" + text
+                    sc = str(it.get("scope") or "").strip().lower()
+                    if sc not in ("group", "private"):
+                        sc = default_scope
+                    try:
+                        conf = 1.0 if it.get("conf") is None else min(
+                            1.0, max(0.0, float(it.get("conf") or 0)))
+                    except Exception:
+                        conf = 1.0
+                    items.append({"text": text, "kind": it.get("kind"),
+                                  "scope": sc, "conf": conf})
             added = self._merge_facts(items, uid=default_uid, umo=default_umo)
             self.p_merge_intents(data.get("persona_intents") or [])
             patch = (data.get("persona_patch") or "").strip()

@@ -638,6 +638,22 @@ async def t_scope_fixes():
     p.store.conn.commit()
 
 
+async def t_speaker_guard():
+    p = make_plugin(owner_ids="10001")
+    if not p.store:
+        check("说话人守卫（无 DB 跳过）", True)
+        return
+    kw = "说话人守卫测试猫"
+    p._facts_from_episode([
+        {"text": "喜欢" + kw, "speaker": "user", "scope": "private"},
+        {"text": "bot喜欢" + kw, "speaker": "bot", "scope": "private"},
+    ], "私聊")
+    left = [f for f in p.store.facts() if kw in str(f.get("text") or "")]
+    check("日记事实只收用户发言", len(left) == 1 and "用户" in str(left[0].get("text")), left)
+    p.store.conn.execute("DELETE FROM facts WHERE text LIKE ?", ("%" + kw + "%",))
+    p.store.conn.commit()
+
+
 async def t_self_history():
     p = make_plugin(owner_ids="10001")
     if not p.store:
@@ -2003,6 +2019,7 @@ async def main():
     await t_self_memory()
     await t_self_from_diary()
     await t_scope_fixes()
+    await t_speaker_guard()
     await t_dream_residue()
     await t_self_reflect()
     await t_self_history()

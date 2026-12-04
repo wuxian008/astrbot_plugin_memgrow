@@ -209,10 +209,18 @@ class DiaryMixin:
         for it in facts:
             if not isinstance(it, dict):
                 continue
+            # 说话人必须明确是用户；bot 的话/角色不明的摘要不进事实库
+            if str(it.get("speaker") or "").strip().lower() != "user":
+                continue
+            text = str(it.get("text") or "").strip()
+            if not text:
+                continue
+            if not text.startswith("用户"):
+                text = "用户" + text
             sc = str(it.get("scope") or "").strip().lower()
             if sc not in ("group", "private"):
                 sc = default
-            items.append({"text": it.get("text"), "kind": it.get("kind"), "scope": sc})
+            items.append({"text": text, "kind": it.get("kind"), "scope": sc})
         if not items:
             return 0
         added = self._merge_facts(items)

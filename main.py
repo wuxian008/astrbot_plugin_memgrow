@@ -357,10 +357,13 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
         "你是日记整理器。只输出 JSON，不要解释、不要代码块。格式："
         '{"summary":"200-300 字的日记正文","events":[{"what":"...","when":"..."}],'
         '"highlights":["..."],"threads":["..."],'
-        '"facts":[{"text":"...","kind":"preference|fact|event","scope":"group|private"}],'
+        '"facts":[{"text":"用户...","speaker":"user","quote":"原文片段",'
+        '"kind":"preference|fact|event","scope":"group|private"}],'
         '"persona_intents":["..."]}。'
-        "summary 按时间顺序写关键事件与情绪；events 最多 8 条；"
-        "highlights/threads 各最多 3 条；facts 最多 3 条长期有效的事实（6-80 字），"
+        "summary 按时间顺序写关键事件与情绪；必须区分用户与 bot，不要让 bot 的话变成用户的话；"
+        "events 最多 8 条；highlights/threads 各最多 3 条；"
+        "facts 最多 3 条长期有效的事实（6-80 字），只写用户明确说过/做过的事，"
+        "text 以“用户”开头且带 speaker=user、quote=原文片段；bot 的话不抽事实；"
         "scope 按来源 [群]/[私聊] 标注；persona_intents 是 0-2 条对用户性格/回答偏好的观察，"
         "每条 6-30 字，没有就空数组。"
     )
