@@ -438,6 +438,17 @@ class MemoryMixin:
             return "私聊"
         return ""
 
+    def _recall_tag(self, f) -> str:
+        """召回标签：场合 + 事件日期；只标注已知信息，不猜。"""
+        parts = []
+        sc = self._scope_tag(f)
+        if sc:
+            parts.append(sc)
+        day = str(f.get("event_day") or "").strip()
+        if day:
+            parts.append(day)
+        return "·".join(parts)
+
     @staticmethod
     def _provider_ident(p) -> str:
         for attr in ("provider_id", "id"):
@@ -1636,7 +1647,7 @@ class MemoryMixin:
                         if cl >= 4:
                             lex *= 1.05       # 亲密度高的人，其事实略优先
                 if lex >= 4.0 or sem > 0.35:
-                    scored.append((key, lex, sem, big, self._scope_tag(f)))
+                    scored.append((key, lex, sem, big, self._recall_tag(f)))
                     anchors[key] = anchor
                     evdays[key] = str(f.get("event_day") or "")
             # ---- 时间范围词的真过滤（可选）：窗内有候选就只在窗内召回 ----
@@ -1812,7 +1823,7 @@ class MemoryMixin:
                 if fuid and uid and fuid != uid and iso_user:
                     continue
                 ft = str(f.get("short") or "")[:20] or str(f.get("text") or "")
-                tag = self._scope_tag(f)
+                tag = self._recall_tag(f)
                 lines.append(f"- [{tag}] {ft}" if tag else f"- {ft}")
                 alive.append((key, ws_f))
             self._last_recall_facts = alive
