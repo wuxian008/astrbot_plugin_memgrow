@@ -1991,6 +1991,10 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             self._handoff_umo = _umo
             yield event.plain_result("已标记交接日记，下一条消息会注入。")
             return
+        if _a in ("list", "ls", "列表", "全部", "all"):
+            async for r in self.c_diary_list(event):
+                yield r
+            return
         target = day.strip() or self._day(self._now() - timedelta(days=1))
         # 私聊优先：分开成篇时不再拿旧的合并日记/群日记冒充私聊
         _sep = bool(self.cfg.get("diary_sep_group", True))
@@ -2273,7 +2277,7 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             f"没有和「{kw}」相关的记忆。" if not hits
             else f"找到 {len(hits)} 条（按权重排序，只显示前 15 条，？=低置信）：\n" +
             "\n".join(
-                f"- {'？' if float(h.get('conf') if h.get('conf') is not None else 1.0) < 0.6 else ''}{h['text']}"
+                f"- #{h.get('id')} {'？' if float(h.get('conf') if h.get('conf') is not None else 1.0) < 0.6 else ''}{h['text']}"
                 for h in hits[:15]))
 
     @filter.command("cf_recall_test")
@@ -2352,11 +2356,11 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
         if self.store:
             # kind=explicit：显式写入受保护（pinned），不会被 trim 清掉；
             # 走 _add_fact 统一入口（增量维护索引，行为与「记住：」一致）
-            ok = self._add_fact(text, "private", self._sender(event),
-                                kind="explicit", source="manual",
-                                umo=getattr(event, "unified_msg_origin", ""),
-                                sensitive=sens)
-            if not ok:
+            fid = self._add_fact(text, "private", self._sender(event),
+                                 kind="explicit", source="manual",
+                                 umo=getattr(event, "unified_msg_origin", ""),
+                                 sensitive=sens)
+            if not fid:
                 yield event.plain_result("已有类似记忆，未重复添加。")
                 return
         else:
@@ -2373,12 +2377,13 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             self._index_add(rec)
         self._schedule_status_write()
         self._log_event("通过指令记住了一条记忆")
+        _idtxt = f" #{fid}" if self.store and fid else ""
         if sens:
-            yield event.plain_result("已记住（私密，仅你本人可召回）。")
+            yield event.plain_result(f"已记住{_idtxt}（私密，仅你本人可召回）。")
         elif self._group_id(event):
-            yield event.plain_result("已记住。")
+            yield event.plain_result(f"已记住{_idtxt}。")
         else:
-            yield event.plain_result(f"已记住：{text}")
+            yield event.plain_result(f"已记住{_idtxt}：{text}")
     @filter.command("cf_memory_import", alias={"memory_import"})
     async def c_memory_import(self, event: AstrMessageEvent, arg: str = ""):
         """批量导入：粘贴多行清单，按换行/；/。拆分后一次性写入。"""

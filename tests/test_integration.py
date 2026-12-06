@@ -955,6 +955,7 @@ async def t_memory_add_pin():
     out = await collect(p.c_memory_add(_pev(), "我爱喝咖啡"))
     check("memory_add 回执不含内容（私聊也会回显，但这里验证写入）", "已记住" in out, out)
     row = next(r for r in p.store.facts() if r.get("text") == "我爱喝咖啡")
+    check("memory_add 回执带编号", "#" in out and any(ch.isdigit() for ch in out.split("#", 1)[1]), out)
     check("memory_add 入库存为 explicit/pinned", row["kind"] == "explicit" and row["pinned"] == 1,
           (row["kind"], row["pinned"]))
     p.store.trim(1, 0)
@@ -1231,10 +1232,11 @@ async def t_memory_search_conf():
     if not p.store:
         check("memory_search 标注（无 DB 跳过）", True)
         return
-    p.store.add_fact("标注测试低置信事实", "fact", "private", "t", "10001", conf=0.2)
+    fid = p.store.add_fact("标注测试低置信事实", "fact", "private", "t", "10001", conf=0.2)
     p.facts = p.store.facts()
     out = await collect(p.c_memory_search(_pev(), "标注测试低置信"))
     check("memory_search 标注低置信", "？" in out, out)
+    check("memory_search 结果带编号", "#" in out and "- #" in out, out)
 
 
 async def t_import_batch():
