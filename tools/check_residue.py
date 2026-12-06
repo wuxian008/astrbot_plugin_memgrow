@@ -96,7 +96,7 @@ r_cmd, r_cfg = find_counts(readme)
 check("README 指令数一致", r_cmd == n_cmd, (r_cmd, n_cmd))
 check("README 配置数一致", r_cfg == n_cfg, (r_cfg, n_cfg))
 
-doc = (ROOT / "功能说明与影响.md")
+doc = (ROOT / "docs" / "功能说明与影响.md")
 if doc.exists():
     d_cmd, d_cfg = find_counts(doc.read_text(encoding="utf-8"))
     check("功能说明 指令数一致", d_cmd in (None, n_cmd), (d_cmd, n_cmd))
