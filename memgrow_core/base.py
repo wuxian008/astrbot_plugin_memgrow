@@ -1,11 +1,27 @@
 # -*- coding: utf-8 -*-
 """记忆养成核心基础：无 AstrBot import 的常量、错误计数与文本工具。"""
 
+import importlib.util as _ilu
 import logging
+import os
 import re
 import time
 
 logger = logging.getLogger("memgrow.core")
+
+
+def _load_alloc():
+    try:
+        path = os.path.join(os.path.dirname(__file__), "alloc.py")
+        spec = _ilu.spec_from_file_location("memgrow_core_alloc", path)
+        mod = _ilu.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+    except Exception:
+        return None
+
+
+_ALLOC = _load_alloc()
 
 # 同作者的 lite 插件：装在一起会与本插件抢同名指令（实测条数）
 LITE_PLUGINS = {

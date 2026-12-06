@@ -30,6 +30,10 @@ try:
     from memgrow_core.store import Store
     from memgrow_core.base import VERSION
     from memgrow_core.contracts import TurnInput
+    import memgrow_core.memory, memgrow_core.persona, memgrow_core.diary
+    import memgrow_core.selfmem, memgrow_core.mood, memgrow_core.state
+    import memgrow_core.llm, memgrow_core.ops, memgrow_core.localemb
+    import memgrow_core.backup_crypto, memgrow_core.alloc  # noqa: F401
     check("核心可独立导入", True)
 except Exception as e:  # noqa: BLE001
     check("核心可独立导入", False, repr(e))

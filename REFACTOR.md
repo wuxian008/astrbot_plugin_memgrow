@@ -10,6 +10,7 @@
   - `store.py` / `memory.py` / `persona.py` / `diary.py`
   - `selfmem.py` / `mood.py` / `state.py`
   - `alloc.py` / `contracts.py`（TurnInput / ReplyRecord / CoreHost）
+  - `llm.py` / `ops.py`（AstrBot 类型改成宿主回调）
 - 根目录同名文件保留为兼容 shim；`main.py` / `admin.py` 已改为直接依赖 `memgrow_core`。
 - `tests/test_core.py`：不装 AstrBot，直接导入核心并跑 Store/契约冒烟。
 - 现有全套测试仍通过。

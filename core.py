@@ -1,7 +1,5 @@
 # -*- coding: utf-8 -*-
 """共享常量与工具函数：被 main.py 与各 mixin 模块 import。"""
-import importlib.util as _ilu
-import os
 from astrbot.api.event import filter
 
 try:
@@ -24,7 +22,6 @@ try:
 except Exception:
     MessageChain = None
 
-from .memgrow_core import paths as P
 
 
 def _pick_event_type(*names):
@@ -43,23 +40,10 @@ _GROUP_ET = _pick_event_type("GROUP_MESSAGE", "GROUP", "ALL")
 _PRIVATE_ET = _pick_event_type("PRIVATE_MESSAGE", "FRIEND_MESSAGE", "FRIEND", "ALL")
 
 
-def _load_alloc():
-    try:
-        spec = _ilu.spec_from_file_location(
-            "astrbot_plugin_memgrow_alloc", os.path.join(P.BASE, "memgrow_core", "alloc.py"))
-        mod = _ilu.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        return mod
-    except Exception:
-        return None
-
-
-_ALLOC = _load_alloc()
-
 from .memgrow_core.base import (  # noqa: F401  (re-export for adapter/backcompat)
     LITE_PLUGINS, VERSION, PANEL_WRITE_ENABLED, EMBED_TIMEOUT,
     FACT_MIN, FACT_MAX, _STAT_KEYS, _LLM_KEYS,
-    _Err, LLMError, _short_text, _norm_text, _err,
+    _Err, LLMError, _short_text, _norm_text, _ALLOC, _err,
 )
 
 # 场景预设：/cf_preset <名字> 一键套用（只改行为开关与常用参数，不动 owner_ids/备份路径等）

@@ -36,6 +36,7 @@ from .core import (
     _ALLOC,
     TextPart,
     Comp,
+    MessageChain,
     StarTools,
     VERSION,
     FACT_MIN,
@@ -48,9 +49,9 @@ from .memgrow_core.memory import MemoryMixin
 from .memgrow_core.persona import PersonaMixin
 from .memgrow_core.diary import DiaryMixin
 from .chat import ChatMixin
-from .ops import OpsMixin
+from .memgrow_core.ops import OpsMixin
 from .memgrow_core.state import StateMixin
-from .llm import LlmMixin
+from .memgrow_core.llm import LlmMixin
 from .gate import GateMixin
 from .admin import AdminMixin
 from .memgrow_core.mood import MoodMixin
@@ -282,6 +283,26 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             self._tasks.clear()
         except Exception:
             pass
+
+    async def _send_chain(self, umo: str, text: str) -> bool:
+        """适配层：主动发送纯文本；核心只调用这个宿主方法。"""
+        body = str(text or "")
+        if not umo or not body.strip():
+            return False
+        try:
+            if MessageChain is None or Comp is None:
+                return False
+            return bool(await self.context.send_message(
+                umo, MessageChain([Comp.Plain(body)])))
+        except Exception as e:
+            _err.hit("send_chain", e, warn=True)
+            return False
+
+    def _host_text_part(self, text: str):
+        """适配层把核心的文本块包成 AstrBot TextPart。"""
+        if TextPart is None:
+            return None
+        return TextPart(text=text).mark_as_temp()
 
     def _migrate_data_dir(self):
         """把工作目录切到 AstrBot 的 plugin_data（不再复制插件目录里的旧存档）。"""
