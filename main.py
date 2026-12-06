@@ -432,7 +432,7 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
     async def on_llm_request(self, event: AstrMessageEvent, req: ProviderRequest):
         # 默认只处理主对话：其它插件经 Agent 触发的请求不注入人设/记忆，
         # 避免干扰对方插件的提示词与成本
-        if bool(self.cfg.get("llm_hook_main_only", True)) \
+        if bool(self.cfg.get("llm_hook_main_only", False)) \
                 and self._is_plugin_llm_request(event, req):
             return
         umo = getattr(event, "unified_msg_origin", "") or ""
@@ -999,7 +999,7 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
 
     @filter.on_llm_response()
     async def on_llm_response(self, event: AstrMessageEvent, resp=None):
-        if bool(self.cfg.get("llm_hook_main_only", True)) \
+        if bool(self.cfg.get("llm_hook_main_only", False)) \
                 and self._is_plugin_llm_request(event):
             return
         if self._is_synthetic_event(event):

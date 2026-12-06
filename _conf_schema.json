@@ -1060,9 +1060,9 @@
     }
   },
   "llm_hook_main_only": {
-    "description": "【高级】【注入】只处理主对话的 LLM 请求；关=也处理其它插件经 Agent 触发的请求",
+    "description": "【高级】【注入】只处理主对话的 LLM 请求（旧过滤在 4.29 会误伤主请求，默认关）",
     "type": "bool",
-    "default": true,
+    "default": false,
     "condition": {
       "advanced_mode": true
     }
