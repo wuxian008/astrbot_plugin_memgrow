@@ -27,6 +27,7 @@ from astrbot.api.event import AstrMessageEvent, filter
 from astrbot.api.provider import ProviderRequest
 from astrbot.api.star import Context, Star
 from .memgrow_core import paths as P
+from .memgrow_core.base import set_logger as _set_core_logger
 from .core import (
     _err,
     _short_text,
@@ -57,6 +58,9 @@ from .gate import GateMixin
 from .admin import AdminMixin
 from .memgrow_core.mood import MoodMixin
 from .memgrow_core.selfmem import SelfMixin, SELF_LABELS
+
+# 市场规范：core 不直接 import logging，由宿主注入 AstrBot logger
+_set_core_logger(logger)
 
 
 class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,

@@ -2,12 +2,57 @@
 """记忆养成核心基础：无 AstrBot import 的常量、错误计数与文本工具。"""
 
 import importlib.util as _ilu
-import logging
 import os
 import re
 import time
 
-logger = logging.getLogger("memgrow.core")
+class _LoggerProxy:
+    """宿主注入的 logger 代理。
+
+    市场规范要求插件只能用 astrbot.api 的 logger；core 不直接 import
+    AstrBot，也不使用 Python 内置 logging。main.py 导入时注入宿主 logger。
+    """
+
+    __slots__ = ("_target",)
+
+    def __init__(self):
+        self._target = None
+
+    def bind(self, target):
+        self._target = target
+
+    def _call(self, level, msg, *args, **kwargs):
+        fn = getattr(self._target, level, None) if self._target else None
+        if fn:
+            return fn(msg, *args, **kwargs)
+
+    def debug(self, msg, *args, **kwargs):
+        return self._call("debug", msg, *args, **kwargs)
+
+    def info(self, msg, *args, **kwargs):
+        return self._call("info", msg, *args, **kwargs)
+
+    def warning(self, msg, *args, **kwargs):
+        return self._call("warning", msg, *args, **kwargs)
+
+    def warn(self, msg, *args, **kwargs):
+        return self._call("warning", msg, *args, **kwargs)
+
+    def error(self, msg, *args, **kwargs):
+        return self._call("error", msg, *args, **kwargs)
+
+    def exception(self, msg, *args, **kwargs):
+        return self._call("exception", msg, *args, **kwargs)
+
+    def critical(self, msg, *args, **kwargs):
+        return self._call("critical", msg, *args, **kwargs)
+
+
+logger = _LoggerProxy()
+
+
+def set_logger(target):
+    logger.bind(target)
 
 
 def _load_alloc():

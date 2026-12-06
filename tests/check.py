@@ -130,6 +130,11 @@ check("本地嵌入锁可重入", "threading.RLock()" in le_src)
 for pat in ("print(", "subprocess.", "os.system(", "eval(", "exec("):
     check(f"无危险调用 {pat}", pat not in modules_src)
 
+# 市场规范：runtime logger 只能来自 astrbot.api，core 不得使用内置 logging
+base_src = (ROOT / "memgrow_core" / "base.py").read_text(encoding="utf-8")
+check("core 不使用 Python logging",
+      "import logging" not in base_src and "logging.getLogger" not in base_src)
+
 
 print(f"\n共 {len(cmds)} 条指令、{len(cfg)} 个配置项；失败 {len(fails)} 项。")
 sys.exit(1 if fails else 0)
