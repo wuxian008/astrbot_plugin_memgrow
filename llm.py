@@ -8,7 +8,7 @@ import re
 import time
 from datetime import datetime, timedelta, timezone
 from astrbot.api import logger
-from . import paths as P
+from .memgrow_core import paths as P
 from .core import (
     LLMError,
     _err,

@@ -7,6 +7,7 @@ python3 tests/check_framework.py || exit 1
 python3 tests/test_alloc.py || exit 1
 python3 tests/test_migrate.py || exit 1
 python3 tests/test_recall_fts.py || exit 1
+python3 tests/test_core.py || exit 1
 python3 tests/test_features.py || exit 1
 python3 tests/test_commands_smoke.py || exit 1
 python3 tests/bench_scale.py || exit 1

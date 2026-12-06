@@ -32,6 +32,9 @@ _compile_bad = []
 for _sub in ("paths.py", "core.py", "store.py", "memory.py",
              "persona.py", "diary.py", "chat.py", "ops.py", "state.py",
              "llm.py", "gate.py", "admin.py", "mood.py", "selfmem.py"):
+    pass
+for _p in list(ROOT.glob("*.py")) + list((ROOT / "memgrow_core").glob("*.py")):
+    _sub = str(_p.relative_to(ROOT))
     try:
         py_compile.compile(str(ROOT / _sub), doraise=True)
     except Exception as e:  # noqa: BLE001
@@ -41,10 +44,8 @@ check("全部模块可编译", not _compile_bad, _compile_bad[:3])
 src = MAIN.read_text(encoding="utf-8")
 # 拆分后，配置项引用分散在 main.py + 各子模块里，全部扫一遍
 modules_src = src
-for sub in ("paths.py", "core.py", "store.py", "memory.py",
-            "persona.py", "diary.py", "chat.py", "ops.py",
-            "state.py", "llm.py", "gate.py", "admin.py", "mood.py",
-            "selfmem.py"):
+for sub in [str(x.relative_to(ROOT)) for x in
+            list(ROOT.glob("*.py")) + list((ROOT / "memgrow_core").glob("*.py"))]:
     p = ROOT / sub
     if p.exists():
         modules_src += "\n" + p.read_text(encoding="utf-8")
@@ -123,7 +124,7 @@ bad_err = re.findall(r"error_response\(\s*\d{3}\s*,", modules_src)
 check("面板错误响应参数顺序", not bad_err, bad_err[:3])
 
 # 本地嵌入引擎的锁必须可重入（load_model 持锁时会调用 _probe）
-le_src = (ROOT / "localemb.py").read_text(encoding="utf-8")
+le_src = (ROOT / "memgrow_core" / "localemb.py").read_text(encoding="utf-8")
 check("本地嵌入锁可重入", "threading.RLock()" in le_src)
 
 for pat in ("print(", "subprocess.", "os.system(", "eval(", "exec("):

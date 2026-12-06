@@ -17,9 +17,9 @@ import zipfile
 from datetime import datetime
 from astrbot.api import logger
 from astrbot.api.event import AstrMessageEvent
-from . import paths as P
-from . import backup_crypto
-from .store import Store
+from .memgrow_core import paths as P
+from .memgrow_core import backup_crypto
+from .memgrow_core.store import Store
 from .core import _err, Comp, _short_text, PANEL_WRITE_ENABLED
 
 # 面板直连写（AstrBot ≥4.24 的 Plugin Pages Web API）：旧版本没有，守卫导入

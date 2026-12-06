@@ -26,7 +26,7 @@ from astrbot.api import logger
 from astrbot.api.event import AstrMessageEvent, filter
 from astrbot.api.provider import ProviderRequest
 from astrbot.api.star import Context, Star
-from . import paths as P
+from .memgrow_core import paths as P
 from .core import (
     _err,
     _short_text,
@@ -43,18 +43,18 @@ from .core import (
     PRESETS,
 )
 
-from .store import Store
-from .memory import MemoryMixin
-from .persona import PersonaMixin
-from .diary import DiaryMixin
+from .memgrow_core.store import Store
+from .memgrow_core.memory import MemoryMixin
+from .memgrow_core.persona import PersonaMixin
+from .memgrow_core.diary import DiaryMixin
 from .chat import ChatMixin
 from .ops import OpsMixin
-from .state import StateMixin
+from .memgrow_core.state import StateMixin
 from .llm import LlmMixin
 from .gate import GateMixin
 from .admin import AdminMixin
-from .mood import MoodMixin
-from .selfmem import SelfMixin, SELF_LABELS
+from .memgrow_core.mood import MoodMixin
+from .memgrow_core.selfmem import SelfMixin, SELF_LABELS
 
 
 class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,

@@ -69,7 +69,9 @@ check("旧 id 无残留（代码/测试/metadata）", not old_id_hits, old_id_hi
 
 # ---- 3) 版本号一致 ----
 core = (ROOT / "core.py").read_text(encoding="utf-8")
-m = re.search(r'VERSION\s*=\s*"([^"]+)"', core)
+base = (ROOT / "memgrow_core" / "base.py").read_text(encoding="utf-8")
+m = re.search(r'VERSION\s*=\s*"([^"]+)"', core) or \
+    re.search(r'VERSION\s*=\s*"([^"]+)"', base)
 core_ver = m.group(1) if m else "?"
 m = re.search(r"^version:\s*(\S+)", meta, re.M)
 meta_ver = m.group(1) if m else "?"

@@ -9,8 +9,8 @@ import shutil
 import time
 import zipfile
 from astrbot.api import logger
-from . import paths as P
-from . import backup_crypto
+from .memgrow_core import paths as P
+from .memgrow_core import backup_crypto
 from .core import (
     _err,
     Comp,

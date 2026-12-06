@@ -7,7 +7,7 @@ import os
 import time
 import zipfile
 from astrbot.api import logger
-from . import paths as P
+from .memgrow_core import paths as P
 from . import localemb
 from . import backup_crypto
 from .core import (
