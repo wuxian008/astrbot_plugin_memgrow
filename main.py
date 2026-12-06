@@ -1782,7 +1782,7 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             "/cf_preset ｜ /cf_set 键 值 —— 场景预设 / 临时改配置",
             "/memory edit 编号 文本 ｜ pin ｜ unpin ｜ archive ｜ unarchive ｜ downrank",
             "/memory import ｜ export —— 批量导入 / 导出事实",
-            "/persona_apply ｜ persona_field ｜ persona_status ｜ persona_history",
+            "/persona_apply ｜ persona_field ｜ persona_status ｜ persona_dump ｜ persona_history",
             "/persona_diff ｜ persona_rollback ｜ persona_reset",
             "/persona_template —— 人设模板（温柔坚定/傲娇/毒舌，按需应用）",
             "/cf_restore ｜ /cf_import ｜ /cf_export —— 备份恢复 / 完整导入导出",
@@ -3528,6 +3528,20 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             f"历史：{len(self.p_history)} 版\n"
             f"上次更新：{self._age_text(self.p_last, '小时')}\n候选差异：{rate:.1f}%\n"
             f"预览：{self.patch[:100] or '（空）'}")
+
+    @filter.command("cf_persona_dump", alias={"persona_dump"})
+    async def c_persona_dump(self, event: AstrMessageEvent):
+        """完整发送当前人格补丁，不做截断、不让模型复述。"""
+        if not self._cmd_allowed(event, "persona_dump"):
+            yield event.plain_result(self._t("cmd_denied", "⚿ 该指令仅限私聊或主人使用。"))
+            return
+        fields = "｜".join(
+            f"{k}:{len(str(self.p_fields.get(k) or ''))}"
+            for k in self._FIELD_ORDER if self.p_fields.get(k)) or "（空）"
+        text = self.patch or "（空）"
+        yield event.plain_result(
+            f"人格补丁（{len(self.patch)} 字）｜字段 {fields}\n"
+            f"——————\n{text}")
 
     @filter.command("cf_persona_history", alias={"persona_history"})
     async def c_persona_history(self, event: AstrMessageEvent):
