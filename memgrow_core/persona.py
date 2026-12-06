@@ -401,7 +401,9 @@ class PersonaMixin:
                     except Exception:
                         conf = 1.0
                     items.append({"text": text, "kind": it.get("kind"),
-                                  "scope": sc, "conf": conf})
+                                  "scope": sc, "conf": conf,
+                                  "speaker": "user", "quote": str(it.get("quote") or ""),
+                                  "verified": 1 if quote else 0})
             added = self._merge_facts(items, uid=default_uid, umo=default_umo)
             self.p_merge_intents(data.get("persona_intents") or [])
             patch = (data.get("persona_patch") or "").strip()

@@ -43,6 +43,13 @@ _mood_*, _save_state, _schedule_status_write
 - `main._remember_turn_input()`：event/req → `TurnInput`，只记录，不改变注入/写入行为
 - `tests/test_integration.py` 增加私聊/群聊归一化断言
 
+## 记忆来源/核对（本阶段追加）
+
+- `facts` 新增 `speaker/quote/turn_id/verified`，旧库自动 ALTER。
+- 进化/日记新事实带 `speaker=user`、`quote`、`verified`；手动事实视为已验证。
+- 自动归档改为按 `last_hit`（无命中则 `ts`）判断。
+- `tests/test_core.py` 覆盖来源字段与归档语义。
+
 ## 下一步
 
 1. 为 `memgrow_core` 定义 `Host` Protocol 和 `TurnInput`/`ReplyRecord`。

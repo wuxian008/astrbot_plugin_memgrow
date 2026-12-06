@@ -3,6 +3,7 @@
 import pathlib
 import sys
 import tempfile
+import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -44,9 +45,24 @@ except Exception as e:  # noqa: BLE001
 tmp = tempfile.mkdtemp(prefix="memgrow_core_")
 st = Store(str(pathlib.Path(tmp) / "memory.db"))
 try:
-    st.add_fact("用户喜欢核心测试咖啡", "fact", "private", "test", "10001")
+    st.add_fact("用户喜欢核心测试咖啡", "fact", "private", "test", "10001",
+                speaker="user", quote="我喜欢核心测试咖啡", verified=1)
     rows = st.facts()
-    check("核心 Store 可写读", any("核心测试咖啡" in str(r.get("text")) for r in rows), rows[:2])
+    row = next((r for r in rows if "核心测试咖啡" in str(r.get("text"))), {})
+    check("核心 Store 可写读", bool(row), rows[:2])
+    check("事实保留 speaker/quote/verified",
+          row.get("speaker") == "user" and row.get("quote") and row.get("verified") == 1, row)
+    # 最后命中很新 -> 不应被归档；从未命中且很旧 -> 应被归档
+    old = st.add_fact("用户很久以前提过的旧事", "fact", "private", "test", "10001")
+    fresh = st.add_fact("用户最近提过的新事", "fact", "private", "test", "10001")
+    st.conn.execute("UPDATE facts SET ts=1, last_hit=0 WHERE id=?", (old,))
+    st.conn.execute("UPDATE facts SET ts=1, last_hit=? WHERE id=?",
+                    (time.time(), fresh))
+    st.conn.commit()
+    st.auto_archive(time.time() - 86400)
+    got = {r["id"]: r for r in st.facts()}
+    check("归档按最后命中", got[old]["archived"] == 1 and got[fresh]["archived"] == 0,
+          (got[old].get("archived"), got[fresh].get("archived")))
     check("核心版本号", bool(VERSION), VERSION)
     check("核心契约可用", TurnInput("t1", "s1", "u1").turn_id == "t1")
 finally:

@@ -43,6 +43,10 @@ class Store:
             key TEXT UNIQUE,
             event_day TEXT DEFAULT '',
             conf REAL DEFAULT 1.0,
+            speaker TEXT DEFAULT '',
+            quote TEXT DEFAULT '',
+            turn_id TEXT DEFAULT '',
+            verified INTEGER DEFAULT 0,
             archived INTEGER DEFAULT 0
         );
         CREATE TABLE IF NOT EXISTS episodes(
@@ -192,6 +196,14 @@ class Store:
             if "archived" not in cols:
                 self.conn.execute("ALTER TABLE facts ADD COLUMN archived INTEGER DEFAULT 0")
                 self.conn.commit()
+            for _col, _typ in (("speaker", "TEXT DEFAULT ''"),
+                               ("quote", "TEXT DEFAULT ''"),
+                               ("turn_id", "TEXT DEFAULT ''"),
+                               ("verified", "INTEGER DEFAULT 0")):
+                cols = {r[1] for r in self.conn.execute("PRAGMA table_info(facts)")}
+                if _col not in cols:
+                    self.conn.execute(f"ALTER TABLE facts ADD COLUMN {_col} {_typ}")
+                    self.conn.commit()
             pcols = {r[1] for r in self.conn.execute("PRAGMA table_info(profiles)")}
             if "closeness" not in pcols:
                 self.conn.execute("ALTER TABLE profiles ADD COLUMN closeness REAL DEFAULT 0")
@@ -594,7 +606,8 @@ class Store:
     def add_fact(self, text: str, kind: str = "fact", scope: str = "",
                  source: str = "", uid: str = "", valid_until: float = 0,
                  umo: str = "", sensitive: int = 0, event_day: str = "",
-                 conf: float = 1.0, commit: bool = True):
+                 conf: float = 1.0, speaker: str = "", quote: str = "",
+                 turn_id: str = "", verified: int = 0, commit: bool = True):
         text = (text or "").strip()
         if not text:
             return None
@@ -607,12 +620,13 @@ class Store:
         short = _short_text(text)
         pinned = 1 if (kind or "") == "explicit" else 0
         cur = self.conn.execute(
-            "INSERT OR IGNORE INTO facts(text,kind,scope,source,ts,w,hits,pinned,stale,key,uid,short,valid_until,umo,sensitive,event_day,conf) "
-            "VALUES(?,?,?,?,?,1.0,0,?,0,?,?,?,?,?,?,?,?)",
+            "INSERT OR IGNORE INTO facts(text,kind,scope,source,ts,w,hits,pinned,stale,key,uid,short,valid_until,umo,sensitive,event_day,conf,speaker,quote,turn_id,verified) "
+            "VALUES(?,?,?,?,?,1.0,0,?,0,?,?,?,?,?,?,?,?,?,?,?,?)",
             (text, kind or "fact", scope or "", source or "", time.time(), pinned, key,
              uid or "", short, float(valid_until or 0), umo or "",
              int(sensitive or 0), event_day or "",
-             min(1.0, max(0.0, float(conf if conf is not None else 1.0)))),
+             min(1.0, max(0.0, float(conf if conf is not None else 1.0))),
+             speaker or "", quote or "", turn_id or "", int(verified or 0)),
         )
         if commit:
             self.conn.commit()
@@ -1058,8 +1072,9 @@ class Store:
                          self.conn.execute(
                              "SELECT * FROM facts WHERE archived=1").fetchall()]
         cols = ("id,text,kind,scope,source,ts,w,hits,pinned,stale,last_hit,"
-                "uid,short,umo,valid_until,key,sensitive,event_day,conf,archived")
-        marks = ",".join("?" * 20)
+                "uid,short,umo,valid_until,key,sensitive,event_day,conf,"
+                "speaker,quote,turn_id,verified,archived")
+        marks = ",".join("?" * 24)
 
         def _vals(r, key=""):
             fid = int(r.get("id") or 0)
@@ -1074,6 +1089,8 @@ class Store:
                     key or str(r.get("key") or ""),
                     int(r.get("sensitive") or 0), str(r.get("event_day") or ""),
                     float(r.get("conf") if r.get("conf") is not None else 1.0),
+                    str(r.get("speaker") or ""), str(r.get("quote") or ""),
+                    str(r.get("turn_id") or ""), int(r.get("verified") or 0),
                     int(r.get("archived") or 0))
 
         try:
@@ -1122,11 +1139,11 @@ class Store:
     def auto_archive(self, cutoff: float) -> int:
         """把长期无人问津的事实移出热召回（归档不删除）。
 
-        只归档：未 pin、非显式、未归档、早于 cutoff 且从未被命中（hits=0）。
+        只归档：未 pin、非显式、未归档，且“最后命中/入库”早于 cutoff。
         """
         cur = self.conn.execute(
             "UPDATE facts SET archived=1 WHERE archived=0 AND pinned=0 "
-            "AND kind != 'explicit' AND ts < ? AND hits=0",
+            "AND kind != 'explicit' AND COALESCE(NULLIF(last_hit,0), ts) < ?",
             (float(cutoff),))
         self.conn.commit()
         # 注意：归档不改文本，FTS 无需重建（召回层会跳过 archived）

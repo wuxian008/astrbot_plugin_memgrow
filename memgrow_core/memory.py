@@ -933,16 +933,24 @@ class MemoryMixin:
 
     def _add_fact(self, text: str, scope: str = "", uid: str = "",
                   kind: str = "explicit", source: str = "explicit",
-                  umo: str = "", sensitive: int = 0, conf: float = 1.0) -> int:
+                  umo: str = "", sensitive: int = 0, conf: float = 1.0,
+                  speaker: str = "", quote: str = "", turn_id: str = "",
+                  verified: int = 0) -> int:
         if getattr(self, "_restoring", False):
             return 0
         valid = self._parse_valid_until(text)
         evd = self._event_day(text)
+        if source == "explicit" or kind == "explicit":
+            speaker = speaker or "user"
+            quote = quote or text
+            verified = 1
         if self.store:
             fid = self.store.add_fact(text, kind, scope, source, uid,
                                       valid_until=valid, umo=umo,
                                       sensitive=int(sensitive or 0),
-                                      event_day=evd, conf=conf)
+                                      event_day=evd, conf=conf,
+                                      speaker=speaker, quote=quote,
+                                      turn_id=turn_id, verified=verified)
             if fid is None:
                 return 0
             # 增量维护：单条写入不再整库重载 + 重建倒排（O(n) → O(k)）
@@ -952,6 +960,8 @@ class MemoryMixin:
                    "stale": 0, "last_hit": 0, "uid": uid,
                    "short": _short_text(text), "valid_until": valid, "umo": umo,
                    "sensitive": int(sensitive or 0), "event_day": evd,
+                   "speaker": speaker, "quote": quote, "turn_id": turn_id,
+                   "verified": int(verified or 0),
                    "conf": min(1.0, max(0.0, float(conf if conf is not None else 1.0)))}
             self.facts.append(rec)
             self._index_add(rec)
@@ -1956,6 +1966,10 @@ class MemoryMixin:
             item_uid = str(it.get("uid") or uid or "")
             item_umo = str(it.get("umo") or umo or "")
             item_sens = int(it.get("sensitive") or 0)
+            item_speaker = str(it.get("speaker") or "")
+            item_quote = str(it.get("quote") or "")
+            item_turn = str(it.get("turn_id") or "")
+            item_verified = int(it.get("verified") or 0)
             try:
                 item_conf = min(1.0, max(0.0, float(it.get("conf")
                                if it.get("conf") is not None else 1.0)))
