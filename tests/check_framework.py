@@ -44,6 +44,7 @@ register = read("core/star/register/star_handler.py")
 context = read("core/star/context.py")
 stage = read("core/pipeline/process_stage/stage.py")
 agent = read("core/astr_main_agent.py")
+agent_input = read("core/agent_input.py")
 
 check("ProviderRequest 存在", "class ProviderRequest" in entities)
 for field in ("system_prompt", "contexts", "extra_user_content_parts", "func_tool"):
@@ -63,9 +64,9 @@ check("Context.get_config", "def get_config" in context)
 check("管线用 is_at_or_wake_command", "event.is_at_or_wake_command" in stage)
 check("管线用 not event.call_llm", "not event.call_llm" in stage)
 
-check("框架默认注入时间", "datetime_system_prompt" in agent)
-check("时间走 extra_user_content_parts", "extra_user_content_parts" in agent)
-check("框架时间文案可识别", "Current datetime" in agent)
+check("框架默认注入时间", "datetime_system_prompt" in agent or "datetime_system_prompt" in agent_input)
+check("时间走 extra_user_content_parts", "extra_user_content_parts" in agent or "extra_user_content_parts" in agent_input)
+check("框架时间文案可识别", "Current datetime" in agent or "Current datetime" in agent_input)
 
 print(f"\n共 {len(fails)} 项失败")
 sys.exit(1 if fails else 0)
