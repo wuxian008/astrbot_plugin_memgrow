@@ -373,9 +373,13 @@ class PersonaMixin:
             text = await self._llm(
                 "evo", self._prompt("evo", f"<对话>\n{convo}\n</对话>\n请提取。"),
                 self._prompt("evo_sys", sys_prompt),
-                timeout=30, provider=prov)
+                timeout=float(self.cfg.get("evo_llm_timeout", 45) or 45),
+                provider=prov, attempts=2)
             data = self._parse_json(text)
             if not data:
+                logger.warning(
+                    "[memgrow] 进化提取返回空/非 JSON，本轮不落库"
+                    f"（模型返回 {len(text or '')} 字）")
                 return
             items = []
             if role_known:

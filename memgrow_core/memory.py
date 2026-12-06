@@ -1036,8 +1036,8 @@ class MemoryMixin:
                 f"<句子>\n{str(text or '')[:200]}\n</句子>\n"
                 f"<同一个人最近的记忆>\n{ctx_txt}\n</同一个人最近的记忆>",
                 self._prompt("entity_extract_sys", "你是实体抽取器，只输出 JSON。"),
-                timeout=float(self.cfg.get("entity_llm_timeout", 8) or 8),
-                provider=prov)
+                timeout=float(self.cfg.get("entity_llm_timeout", 20) or 20),
+                provider=prov, attempts=2)
             data = self._parse_json(raw) or {}
             ents = [str(x).strip()[:20] for x in (data.get("entities") or [])
                     if str(x).strip()][:8]

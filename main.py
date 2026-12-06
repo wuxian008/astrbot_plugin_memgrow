@@ -1744,6 +1744,7 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             "/persona_diff ｜ persona_rollback ｜ persona_reset",
             "/persona_template —— 人设模板（温柔坚定/傲娇/毒舌，按需应用）",
             "/cf_restore ｜ /cf_import ｜ /cf_export —— 备份恢复 / 完整导入导出",
+            "/cf_job status|backup|diary|weekly|evo|archive —— 手动跑后台任务",
             "/cf_recall_test 一句话 ｜ /chatin_why ｜ /mood_why —— 调试",
             "/cf_cache ｜ /cf_conflicts —— 缓存诊断 / 冲突记录",
             "/chat_in_status —— 接话记录",
@@ -2707,6 +2708,7 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
     _SET_SPEC = {
         "diary_enable": ("bool", None),
         "evo_enable": ("bool", None), "persona_enable": ("bool", None),
+        "evo_llm_timeout": ("float", (10, 120)),
         "dream_residue_enable": ("bool", None),
         "self_reflect_enable": ("bool", None),
         "self_reflect_hour": ("int", (0, 23)),
@@ -3193,6 +3195,21 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
     async def c_memory_rollback(self, event: AstrMessageEvent, day: str = ""):
         async for r in self._cmd_memory_rollback(event, day):
             yield r
+    @filter.command("cf_job")
+    async def c_cf_job(self, event: AstrMessageEvent, arg: str = ""):
+        """手动跑一次后台任务：/cf_job status|backup|diary|weekly|evo|archive。"""
+        if not self._cmd_allowed(event, "cf_job"):
+            yield event.plain_result(self._t("cmd_denied", "⚿ 该指令仅限私聊或主人使用。"))
+            return
+        raw = self._full_arg(event, "cf_job", arg).strip()
+        parts = raw.split(None, 1)
+        name = parts[0] if parts else "status"
+        rest = parts[1] if len(parts) > 1 else ""
+        try:
+            yield event.plain_result(await self.job_run(name, rest))
+        except Exception as e:
+            yield event.plain_result(f"后台任务执行失败：{e!r}")
+
     @filter.command("cf_restore")
     async def c_cf_restore(self, event: AstrMessageEvent, arg: str = ""):
         async for r in self._cmd_cf_restore(event, arg):

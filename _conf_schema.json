@@ -159,6 +159,14 @@
     "type": "bool",
     "default": true
   },
+  "evo_llm_timeout": {
+    "description": "【高级】【进化】提取模型超时（秒，失败会重试 1 次）",
+    "type": "float",
+    "default": 45.0,
+    "condition": {
+      "advanced_mode": true
+    }
+  },
   "persona_enable": {
     "description": "【常用】启用人格补丁注入",
     "type": "bool",

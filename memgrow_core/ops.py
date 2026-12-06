@@ -184,6 +184,68 @@ class OpsMixin:
     def _job_set(self, name: str, ts: float):
         self._jobs[name] = float(ts)
 
+    async def job_run(self, name: str, arg: str = "") -> str:
+        """手动触发一个后台任务，返回可核对的结果（仅主人/调试用）。
+
+        这不是替代调度器，而是用来确认任务本身能不能跑通：
+        调度器没触发时，先跑这里，再查 /cf_status 的 loop_ticks。
+        """
+        name = (name or "status").strip().lower()
+        now = self._now()
+        if name in ("status", "st", "状态"):
+            task = getattr(self, "_task", None)
+            alive = bool(task is not None and not getattr(task, "done", lambda: True)())
+            last = float(getattr(self, "_loop_last_tick", 0) or 0)
+            heavy = float(getattr(self, "_loop_last_heavy", 0) or 0)
+            jobs = " ".join(
+                f"{k}={time.strftime('%m-%d %H:%M', time.localtime(v))}"
+                for k, v in sorted(self._jobs.items()) if v)
+            lines = [
+                f"调度循环：{'运行中' if alive else '未运行/已结束'}",
+                f"心跳：{time.strftime('%H:%M:%S', time.localtime(last)) if last else '无'}"
+                f"｜tick {int(getattr(self, '_loop_ticks', 0) or 0)}",
+                f"上次重任务：{time.strftime('%H:%M:%S', time.localtime(heavy)) if heavy else '无'}",
+                f"check_minutes={self.cfg.get('check_minutes', 10)}",
+            ]
+            if jobs:
+                lines.append(f"job 状态：{jobs}")
+            return "\n".join(lines)
+        if name in ("backup", "备份"):
+            out, size, _keep = await self.backup_now()
+            return (f"备份完成：{os.path.basename(out)}（{size} 字节）"
+                    if out else "备份失败，见 /cf_status 日志")
+        if name in ("diary", "日记"):
+            day = (arg or "").strip()
+            if not day:
+                day = self._day(now - timedelta(days=1))
+            text = await self.diary_summarize(
+                day, background=False, only_missing=True)
+            return f"日记任务已执行：{day}，返回 {len(text or '')} 字"
+        if name in ("weekly", "周记"):
+            if not bool(self.cfg.get("diary_weekly_enable", False)):
+                return "周记未启用：diary_weekly_enable=false"
+            text = await self.diary_weekly(None)
+            return (f"周记任务已执行：{len(text)} 字" if text
+                    else "周记任务返回空（可能没有可写内容或模型未返回）")
+        if name in ("evo", "进化"):
+            before = float(getattr(self, "evo_last", 0) or 0)
+            await self.evo_extract(None)
+            after = float(getattr(self, "evo_last", 0) or 0)
+            return (f"进化任务已执行：{'已更新' if after > before else '未更新'}"
+                    f"｜事实 {len(self.facts)} 条"
+                    f"｜evo_last={time.strftime('%H:%M:%S', time.localtime(after)) if after else '无'}")
+        if name in ("archive", "归档"):
+            if not self.store:
+                return "数据库未启用，无法归档"
+            days = int(self.cfg.get("memory_auto_archive_days", 60) or 0)
+            if days <= 0:
+                return "auto_archive_days<=0，拒绝归档"
+            n = self.store.auto_archive(time.time() - days * 86400)
+            self._reload_facts()
+            return f"自动归档已执行：{n} 条（阈值 {days} 天）"
+        return ("用法：/cf_job status|backup|diary [日期]|weekly|evo|archive"
+                "（手动跑一次后台任务，不改定时配置）")
+
     def _prune_turns(self, days: int):
         if days <= 0:
             return
@@ -383,10 +445,16 @@ class OpsMixin:
 
     async def _loop(self):
         last_heavy = 0.0
+        self._loop_started_at = time.time()
+        self._loop_ticks = 0
+        self._loop_last_tick = 0.0
+        self._loop_last_heavy = 0.0
         while True:
             try:
                 await asyncio.sleep(60)
                 now = self._now()
+                self._loop_ticks = int(getattr(self, "_loop_ticks", 0) or 0) + 1
+                self._loop_last_tick = time.time()
                 # 备份：到点补做，失败 10 分钟后再试
                 if bool(self.cfg.get("backup_enable", True)) and self.backup_day != self._day(now):
                     bh = int(self._cfg_f("backup_hour", 4))
@@ -409,6 +477,7 @@ class OpsMixin:
                 heavy = max(1, int(self.cfg.get("check_minutes", 10) or 10)) * 60
                 if time.time() - last_heavy >= heavy:
                     last_heavy = time.time()
+                    self._loop_last_heavy = last_heavy
                     await self._run_heavy(now)
             except asyncio.CancelledError:
                 return
