@@ -560,6 +560,12 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
                 # core/story 进 system，放在人格补丁之后：身份/边界/承诺优先于人格描述
                 req.system_prompt = (req.system_prompt or "") + "\n\n" + sys_blk
                 self._stat("self", len(sys_blk))
+            if TextPart is not None and not sys_blk and cur_blk:
+                _mp = self.self_memory_policy_text(event)
+                if _mp and (not (req.system_prompt or "").strip()
+                            or _mp not in (req.system_prompt or "")):
+                    req.system_prompt = ((req.system_prompt or "").rstrip()
+                                         + "\n" + _mp).strip()
             if TextPart is not None and cur_blk and _budget_ok("self", cur_blk):
                 self._inject(req, "self", cur_blk, stat=True)
             _res = self.self_dream_residue_text(event)

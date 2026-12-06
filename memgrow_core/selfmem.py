@@ -156,6 +156,19 @@ class SelfMixin:
     def self_system_text(self, event=None) -> str:
         return self.self_parts(event)[0]
 
+    def self_memory_policy_text(self, event=None) -> str:
+        """没有 core/story 时，也要在 system 层声明“有本地长期记忆”。"""
+        try:
+            if not self._self_can_inject(event):
+                return ""
+            return ("<memory_capability>\n"
+                    "[你有本地长期记忆库；当记忆被注入时，不要否认自己记得。"
+                    "可以说“我这边的记录不全”，但不要说“没有长期记忆/换个会话就没了”。]\n"
+                    "</memory_capability>")
+        except Exception as e:
+            _err.hit("self_memory_policy", e, warn=False)
+            return ""
+
     def self_current_text(self, event=None) -> str:
         return self.self_parts(event)[1]
 

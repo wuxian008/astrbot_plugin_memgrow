@@ -466,6 +466,22 @@ async def t_time_window():
     check("关闭时间窗时不硬过滤", blk2 and "可乐" in blk2, blk2)
 
 
+async def t_memory_policy_no_core():
+    p = make_plugin(owner_ids="10001")
+    if not p.store:
+        check("无 core 长期记忆声明（无 DB 跳过）", True)
+        return
+    p.store.conn.execute("DELETE FROM self_mem")
+    p.store.conn.commit()
+    p.store.self_add("current", "最近在想连续性")
+    req = ProviderRequest("S", [])
+    await p.on_llm_request(_pev("在吗"), req)
+    check("无 core 时 system 有长期记忆声明",
+          "memory_capability" in (req.system_prompt or "")
+          and "不要否认自己记得" in (req.system_prompt or ""),
+          (req.system_prompt or "")[-300:])
+
+
 async def t_handoff_inject():
     p = make_plugin(owner_ids="10001", diary_handoff_enable=True)
     if not p.store:
@@ -2034,6 +2050,7 @@ async def main():
     await t_self_memory()
     await t_self_from_diary()
     await t_turn_input()
+    await t_memory_policy_no_core()
     await t_scope_fixes()
     await t_speaker_guard()
     await t_dream_residue()
