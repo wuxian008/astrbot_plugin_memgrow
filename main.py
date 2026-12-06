@@ -668,12 +668,18 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
                     "group" if self._group_id(event) else "private",
                     self._sender(event),
                     umo=umo, gid=self._group_id(event))
-                if block and _budget_ok("memory", block):
+                _bud = bool(block) and _budget_ok("memory", block)
+                _ok = bool(_bud and _emit("memory", block))
+                self._last_mem_inject = {
+                    "block": bool(block), "len": len(block or ""),
+                    "budget": bool(_bud), "ok": bool(_ok), "umo": umo,
+                    "text": self._msg_text(event)[:80],
+                }
+                if _ok:
                     umo2 = getattr(event, "unified_msg_origin", "") or ""
-                    ok = _emit("memory", block)
-                    if ok and percent:
+                    if percent:
                         collected[-1]["umo"] = umo2
-                    elif ok:
+                    else:
                         self._note_memory_shown(block, umo2)
                         logger.debug("[memgrow] 已注入记忆召回")
         except Exception as e:
@@ -2299,6 +2305,9 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             self._sender(event), umo=getattr(event, "unified_msg_origin", "") or "",
             readonly=True)
         out.append("注入：" + (block.replace("\n", " ")[:180] if block else "（本轮不召回）"))
+        _lmi = getattr(self, "_last_mem_inject", None)
+        if isinstance(_lmi, dict):
+            out.append("最近真实注入：" + str(_lmi)[:300])
         dbg = getattr(self, "_last_recall_debug", {}) or {}
         cands = dbg.get("candidates") or []
         if cands:
