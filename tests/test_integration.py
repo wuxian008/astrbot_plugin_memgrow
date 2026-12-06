@@ -440,7 +440,8 @@ async def t_time_window():
     now = time.time()
     # 用"昨天中午"而不是 now-26h：否则刚过零点时 26 小时前会落到前天，用例变成时间相关
     import datetime as _dt
-    day0 = _dt.datetime.fromtimestamp(now).replace(
+    # 与插件使用同一时区（默认 +8），不能依赖 CI 的系统时区
+    day0 = _dt.datetime.fromtimestamp(now, p._tz()).replace(
         hour=0, minute=0, second=0, microsecond=0)
     y_noon = day0.timestamp() - 12 * 3600
     old = {"id": 1, "text": "每天喝可乐", "kind": "fact", "scope": "private",
@@ -1302,14 +1303,16 @@ async def t_backup_day_rotation():
     from datetime import datetime, timedelta
     bdir = os.path.join(TMP, "bk6")
     os.makedirs(bdir, exist_ok=True)
-    today = datetime.now().strftime("%Y%m%d")
+    p = make_plugin(owner_ids="10001", backup_path=bdir, backup_keep=3,
+                    backup_min_free_mb=0)
+    # 备份按插件时区归档；测试文件也必须用同一时区，否则 CI=UTC 时会错位
+    now = p._now()
+    today = now.strftime("%Y%m%d")
     for sec in ("070001", "070002", "070003"):
         open(os.path.join(bdir, f"memgrow_{today}_{sec}.zip"), "w").write("x")
     for i in range(1, 5):
-        d = (datetime.now() - timedelta(days=i)).strftime("%Y%m%d")
+        d = (now - timedelta(days=i)).strftime("%Y%m%d")
         open(os.path.join(bdir, f"memgrow_{d}_040000.zip"), "w").write("x")
-    p = make_plugin(owner_ids="10001", backup_path=bdir, backup_keep=3,
-                    backup_min_free_mb=0)
     out, _s, _k = await p.backup_now()
     files = sorted(f for f in os.listdir(bdir) if f.endswith(".zip"))
     today_files = [f for f in files if f.startswith("memgrow_" + today)]
