@@ -801,6 +801,16 @@ async def t_handoff_manual_view():
     p._handoff_pending = False
 
 
+async def t_handoff_inject_full_arg():
+    p = make_plugin(owner_ids="10001")
+    if not p.store:
+        check("handoff inject 全参数（无 DB 跳过）", True)
+        return
+    ev = _pev("/diary handoff inject")
+    out = await collect(p.c_diary(ev, "handoff"))
+    check("handoff inject 读取完整参数", "无法注入" in out or "已标记交接" in out, out[:160])
+
+
 async def t_handoff_rewrite_detect():
     p = make_plugin(owner_ids="10001")
     p._note_prefix(ProviderRequest("S", [1] * 12))
@@ -2062,6 +2072,7 @@ async def main():
     await t_self_conflict()
     await t_handoff_persona_restore()
     await t_handoff_manual_view()
+    await t_handoff_inject_full_arg()
     await t_handoff_rewrite_detect()
     await t_antitemplate_stream_hint()
     await t_memory_del()

@@ -1957,7 +1957,7 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
         if not self.diary_cmd_allowed(event):
             yield event.plain_result("日记只能在私聊里看。")
             return
-        _a = (day or "").strip().lower()
+        _a = (self._full_arg(event, "diary", day) or "").strip().lower()
         if _a in ("handoff", "交接", "交接日记", "handoff show"):
             if not self.store:
                 yield event.plain_result("数据库未启用，交接日记不可用。")
