@@ -150,6 +150,34 @@ class Store:
         CREATE INDEX IF NOT EXISTS idx_self_hist_ts ON self_history(ts);
     """
 
+
+    def _pre_migrate_facts_columns(self):
+        """在 executescript 建索引前，给旧 facts 表补齐新列。"""
+        try:
+            cols = {r[1] for r in self.conn.execute("PRAGMA table_info(facts)")}
+            if not cols:
+                return
+            add = (
+                ("uid", "TEXT DEFAULT ''"),
+                ("short", "TEXT DEFAULT ''"),
+                ("umo", "TEXT DEFAULT ''"),
+                ("valid_until", "REAL DEFAULT 0"),
+                ("sensitive", "INTEGER DEFAULT 0"),
+                ("event_day", "TEXT DEFAULT ''"),
+                ("conf", "REAL DEFAULT 1.0"),
+                ("speaker", "TEXT DEFAULT ''"),
+                ("quote", "TEXT DEFAULT ''"),
+                ("turn_id", "TEXT DEFAULT ''"),
+                ("verified", "INTEGER DEFAULT 0"),
+                ("archived", "INTEGER DEFAULT 0"),
+            )
+            for name, typ in add:
+                if name not in cols:
+                    self.conn.execute(f"ALTER TABLE facts ADD COLUMN {name} {typ}")
+            self.conn.commit()
+        except Exception as e:
+            _err.hit("store.pre_migrate", e, warn=True)
+
     def __init__(self, path: str):
         self.path = path
         try:
@@ -166,6 +194,8 @@ class Store:
             pass
         self.vec_gen = 0
         self.fts_ok = False
+        # 旧库可能缺新列；必须先补列再建索引，否则 CREATE INDEX event_day 会直接失败
+        self._pre_migrate_facts_columns()
         self.conn.executescript(self.SCHEMA)
         self.conn.commit()
         try:

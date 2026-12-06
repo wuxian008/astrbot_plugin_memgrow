@@ -1,4 +1,4 @@
-# 记忆养成（astrbot_plugin_memgrow）v0.1.82
+# 记忆养成（astrbot_plugin_memgrow）v0.1.83
 
 给 AstrBot 的「聊天 + 长期记忆 + 人格 + 日记 + 接话 + 运维」一体化插件。数据全在本地，零第三方依赖，装一个包全带上。
 
