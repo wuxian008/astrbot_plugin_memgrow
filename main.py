@@ -396,7 +396,6 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
 
     # ================= 钩子 =================
 
-    @filter.on_llm_request()
     def _remember_turn_input(self, event, req=None) -> TurnInput:
         """适配层只做翻译：把 AstrBot event/req 归一成核心契约，暂不改变行为。"""
         try:
@@ -429,6 +428,7 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             return TurnInput(turn_id=f"err:{time.time_ns()}",
                              session_id="", user_id="")
 
+    @filter.on_llm_request()
     async def on_llm_request(self, event: AstrMessageEvent, req: ProviderRequest):
         # 默认只处理主对话：其它插件经 Agent 触发的请求不注入人设/记忆，
         # 避免干扰对方插件的提示词与成本
