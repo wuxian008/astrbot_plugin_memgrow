@@ -505,7 +505,7 @@
     "default": false
   },
   "memory_auto_archive_days": {
-    "description": "【记忆】自动归档：多少天没被命中就归档",
+    "description": "【记忆】自动归档：入库超过多少天且从未命中就归档",
     "type": "int",
     "default": 60
   },

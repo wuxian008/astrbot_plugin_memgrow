@@ -1176,12 +1176,14 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
                 self._pending_senders[umo] = (
                     text, name, qq[-4:] if qq else "", time.time())
             try:
-                if not hasattr(event, "is_at_or_wake_command"):
-                    raise AttributeError("event 缺少 is_at_or_wake_command")
                 event.is_at_or_wake_command = True  # 触发框架默认 LLM 链路
-                event.should_call_llm(False)
             except Exception as e:
                 _err.hit("chatin_trigger", e, warn=True)
+            try:
+                # AstrBot 4.29: call_llm=False 表示“不禁止默认 LLM 请求”
+                event.should_call_llm(False)
+            except Exception as e:
+                _err.hit("chatin_llm_flag", e, warn=True)
             self._log_event(f"群 {gid} 接话")
             logger.info(f"[memgrow] 群 {gid} 接话：{text[:24]}")
         except Exception as e:
@@ -2558,6 +2560,9 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
         if not self._cmd_allowed(event, "memory_pin"):
             yield event.plain_result(self._t("cmd_denied", "⚿ 该指令仅限私聊或主人使用。"))
             return
+        if getattr(self, "_restoring", False):
+            yield event.plain_result("正在恢复/导入中，完成后再固定记忆。")
+            return
         kw = self._full_arg(event, "memory_pin", keyword).strip()
         if not kw:
             yield event.plain_result("用法：/memory_pin 关键词")
@@ -2590,6 +2595,9 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
         """取消固定。"""
         if not self._cmd_allowed(event, "memory_unpin"):
             yield event.plain_result(self._t("cmd_denied", "⚿ 该指令仅限私聊或主人使用。"))
+            return
+        if getattr(self, "_restoring", False):
+            yield event.plain_result("正在恢复/导入中，完成后再取消固定。")
             return
         kw = self._full_arg(event, "memory_unpin", keyword).strip()
         if not kw:

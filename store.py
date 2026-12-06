@@ -1256,11 +1256,15 @@ class Store:
             for table in ("facts", "episodes", "persona", "profiles",
                           "fact_history", "memory_review", "fact_tags",
                           "fact_links", "fact_snapshots", "self_mem",
-                          "self_history"):
+                          "self_history", "meta"):
                 try:
                     cols = [r[1] for r in
                             src.execute(f"PRAGMA table_info({table})")]
                     rows = src.execute(f"SELECT * FROM {table}").fetchall()
+                    if table == "meta":
+                        # schema_version 由当前程序管理，不能被旧备份降级
+                        rows = [r for r in rows
+                                if str(r["key"] if "key" in r.keys() else "") != "schema_version"]
                 except Exception as e:
                     _err.hit("restore_db", e, warn=True)
                     continue
@@ -1283,6 +1287,13 @@ class Store:
             self.clear_vecs(dst)
             self._fts_rebuild(dst)
             return n_facts
+        except Exception:
+            # 中途失败必须整体回滚，不能留下“部分表已清空”的半恢复库
+            try:
+                dst.rollback()
+            except Exception:
+                pass
+            raise
         finally:
             src.close()
             dst.close()

@@ -1973,6 +1973,8 @@ class MemoryMixin:
             # 先判冲突（相反语义），再判近义合并，避免把“不喜欢”并进“喜欢”
             conflict = None
             for f in cands:
+                if (f.get("scope") or "") != (item_scope or ""):
+                    continue
                 if (f.get("uid") or "") != item_uid:
                     continue
                 if (f.get("umo") or "") != item_umo:

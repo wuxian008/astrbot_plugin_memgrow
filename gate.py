@@ -335,6 +335,9 @@ class GateMixin:
                     "去 AstrBot 后台 → 插件配置 → 认主 → 填 owner_ids（此时 /cf_set 也被门禁挡住）")
             else:
                 add("ok", f"门禁: {mode}｜白名单 {len(ids2)} 人")
+                if not bool(self.cfg.get("cmd_gate_private", True)):
+                    add("warn", "私聊门禁已放开：任何私聊可执行非公开指令",
+                        "/cf_set cmd_gate_private on")
             pinned_n = sum(1 for f in (self.facts or []) if f.get("pinned"))
             if pinned_n > 200:
                 add("warn", f"显式记忆: {pinned_n} 条已 pin（trim 不会清理，注意别无限增长）",
