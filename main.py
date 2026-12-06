@@ -2516,12 +2516,12 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             return
         if sub == "add":
             if len(parts) < 2:
-                yield event.plain_result("用法：/self add core|current|story 文本")
+                yield event.plain_result("用法：/self add core|current|story|dream 文本")
                 return
             layer, text = self._self_layer(parts[1])
             if len(parts) >= 3 and parts[1].lower() in (
-                    "core", "current", "story", "稳定", "稳定自我", "当前",
-                    "当前自我", "叙事", "自我叙事"):
+                    "core", "current", "story", "dream", "稳定", "稳定自我", "当前",
+                    "当前自我", "叙事", "自我叙事", "梦", "梦话"):
                 text = parts[2]
             elif len(parts) >= 3:
                 text = parts[1] + " " + parts[2]

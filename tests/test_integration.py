@@ -466,6 +466,18 @@ async def t_time_window():
     check("关闭时间窗时不硬过滤", blk2 and "可乐" in blk2, blk2)
 
 
+async def t_self_dream_arg():
+    p = make_plugin(owner_ids="10001")
+    if not p.store:
+        check("self add dream 解析（无 DB 跳过）", True)
+        return
+    out = await collect(p.c_self(_pev("/self add dream 测试梦"), "add dream 测试梦"))
+    rows = [r for r in p.store.self_list() if r.get("layer") == "dream"]
+    check("self add dream 不再把层名写进正文",
+          bool(rows) and rows[-1].get("text") == "测试梦"
+          and "无意义梦" in out, (out[:120], rows[-1] if rows else None))
+
+
 async def t_memory_policy_no_core():
     p = make_plugin(owner_ids="10001")
     if not p.store:
@@ -2062,6 +2074,7 @@ async def main():
     await t_self_memory()
     await t_self_from_diary()
     await t_turn_input()
+    await t_self_dream_arg()
     await t_memory_policy_no_core()
     await t_scope_fixes()
     await t_speaker_guard()
