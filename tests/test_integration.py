@@ -1232,7 +1232,7 @@ async def t_memory_search_conf():
     if not p.store:
         check("memory_search 标注（无 DB 跳过）", True)
         return
-    fid = p.store.add_fact("标注测试低置信事实", "fact", "private", "t", "10001", conf=0.2)
+    p.store.add_fact("标注测试低置信事实", "fact", "private", "t", "10001", conf=0.2)
     p.facts = p.store.facts()
     out = await collect(p.c_memory_search(_pev(), "标注测试低置信"))
     check("memory_search 标注低置信", "？" in out, out)
