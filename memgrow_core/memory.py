@@ -841,6 +841,18 @@ class MemoryMixin:
                 cache.clear()
         return f
 
+    def ensure_facts_loaded(self):
+        """请求前兜底：事实窗口为空时从库补齐，避免 hook 以为没记忆。"""
+        try:
+            if self.facts or not self.store:
+                return
+            rows = self.store.facts(False)
+            if rows:
+                self.facts = rows
+                self._rebuild_index()
+        except Exception as e:
+            _err.hit("ensure_facts_loaded", e, warn=False)
+
     def _rebuild_index(self):
         self._index = {}
         self._fact_by_key = {}
