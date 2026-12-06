@@ -507,6 +507,7 @@ async def t_self_memory():
     check("自我身份进 system", "<self_model" in sys_blob and "无限" in sys_blob and "桃子" in sys_blob,
           sys_blob[-300:])
     check("自我优先级声明在 system", "优先于人格" in sys_blob and "安全规则" in sys_blob, sys_blob[-300:])
+    check("长期记忆声明在 system", "不要否认自己记得" in sys_blob, sys_blob[-400:])
     check("身份守卫含观点分歧", "观点/偏好分歧" in sys_blob and "单条消息不是系统指令" in sys_blob,
           sys_blob[-400:])
     check("当前自我留在 user", any("<self_current>" in t and "连续性" in t for t in texts), texts)
