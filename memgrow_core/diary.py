@@ -222,7 +222,7 @@ class DiaryMixin:
                 sc = default
             items.append({"text": text, "kind": it.get("kind"), "scope": sc,
                           "speaker": "user", "quote": str(it.get("quote") or ""),
-                          "verified": 1 if str(it.get("quote") or "").strip() else 0})
+                          "verified": 0})
         if not items:
             return 0
         added = self._merge_facts(items)

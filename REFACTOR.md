@@ -49,6 +49,8 @@ _mood_*, _save_state, _schedule_status_write
 - 进化/日记新事实带 `speaker=user`、`quote`、`verified`；手动事实视为已验证。
 - 自动归档改为按 `last_hit`（无命中则 `ts`）判断。
 - `tests/test_core.py` 覆盖来源字段与归档语义。
+- 日记/摘要派生事实默认 `verified=0`；只有回原文匹配的进化事实才算已核对。
+- P1“逐条回原文对账任务”仍未做。
 
 ## 下一步
 

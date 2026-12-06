@@ -447,6 +447,8 @@ class MemoryMixin:
         day = str(f.get("event_day") or "").strip()
         if day:
             parts.append(day)
+        if f.get("quote") and not int(f.get("verified") or 0):
+            parts.append("未核对")
         return "·".join(parts)
 
     @staticmethod
@@ -2030,14 +2032,20 @@ class MemoryMixin:
                                       valid_until=valid, umo=item_umo,
                                       sensitive=item_sens,
                                       event_day=evd,
-                                      conf=item_conf) if self.store else None
+                                      conf=item_conf,
+                                      speaker=item_speaker,
+                                      quote=item_quote,
+                                      turn_id=item_turn,
+                                      verified=item_verified) if self.store else None
             if self.store and fid is None:
                 continue
             rec = {"id": fid or 0, "text": t, "kind": kind, "scope": item_scope,
                    "source": "evo", "ts": time.time(), "w": 1.0, "hits": 0,
                    "pinned": 0, "stale": 0, "last_hit": 0, "uid": item_uid,
                    "short": _short_text(t), "valid_until": valid, "umo": item_umo,
-                   "sensitive": item_sens, "event_day": evd, "conf": item_conf}
+                   "sensitive": item_sens, "event_day": evd, "conf": item_conf,
+                   "speaker": item_speaker, "quote": item_quote,
+                   "turn_id": item_turn, "verified": item_verified}
             self.facts.append(rec)
             self._index_add(rec)
             if fid:
