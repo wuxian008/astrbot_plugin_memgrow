@@ -17,10 +17,11 @@ from .base import (
 
 class OpsMixin:
     async def backup_now(self):
+        # 先落盘 state.json，再打包；否则刚发生的人格历史/补丁会漏进备份
+        self._save_state()
         out, size, keep = await asyncio.to_thread(self._backup_sync)
         if out:
             self.backup_last = time.time()
-            self._save_state()
         return out, size, keep
 
     def _backup_sync(self):

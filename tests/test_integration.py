@@ -466,6 +466,26 @@ async def t_time_window():
     check("关闭时间窗时不硬过滤", blk2 and "可乐" in blk2, blk2)
 
 
+async def t_backup_flushes_state():
+    import zipfile
+    p = make_plugin(owner_ids="10001")
+    if not p.store:
+        check("备份前落盘 state（无 DB 跳过）", True)
+        return
+    p.p_history = [{"ts": time.time(), "text": f"备份历史{i}"} for i in range(5)]
+    out, _size, _keep = await p.backup_now()
+    check("备份成功", bool(out) and os.path.exists(out), out)
+    with zipfile.ZipFile(out) as z:
+        st = json.loads(z.read("state.json").decode())
+    check("备份里的 p_history 与内存一致",
+          len(st.get("p_history") or []) == len(p.p_history),
+          (len(st.get("p_history") or []), len(p.p_history)))
+    try:
+        os.remove(out)
+    except Exception:
+        pass
+
+
 async def t_self_dream_arg():
     p = make_plugin(owner_ids="10001")
     if not p.store:
@@ -2074,6 +2094,7 @@ async def main():
     await t_self_memory()
     await t_self_from_diary()
     await t_turn_input()
+    await t_backup_flushes_state()
     await t_self_dream_arg()
     await t_memory_policy_no_core()
     await t_scope_fixes()
