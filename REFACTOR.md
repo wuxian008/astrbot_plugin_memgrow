@@ -38,6 +38,11 @@ _mood_*, _save_state, _schedule_status_write
 
 这些是**宿主协议**，不是 AstrBot import；下一步是把它们抽成 Protocol/显式依赖，而不是继续依赖 `self`。
 
+## 已加的影子层
+
+- `main._remember_turn_input()`：event/req → `TurnInput`，只记录，不改变注入/写入行为
+- `tests/test_integration.py` 增加私聊/群聊归一化断言
+
 ## 下一步
 
 1. 为 `memgrow_core` 定义 `Host` Protocol 和 `TurnInput`/`ReplyRecord`。

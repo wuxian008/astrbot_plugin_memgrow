@@ -44,6 +44,7 @@ from .core import (
     PRESETS,
 )
 
+from .memgrow_core.contracts import TurnInput
 from .memgrow_core.store import Store
 from .memgrow_core.memory import MemoryMixin
 from .memgrow_core.persona import PersonaMixin
@@ -396,6 +397,38 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
     # ================= 钩子 =================
 
     @filter.on_llm_request()
+    def _remember_turn_input(self, event, req=None) -> TurnInput:
+        """适配层只做翻译：把 AstrBot event/req 归一成核心契约，暂不改变行为。"""
+        try:
+            umo = getattr(event, "unified_msg_origin", "") or ""
+            gid = self._group_id(event) or ""
+            mo = getattr(event, "message_obj", None)
+            mid = str(getattr(mo, "message_id", "") or "")
+            turn_id = mid or f"{umo}:{time.time_ns()}"
+            ctx = getattr(req, "contexts", None) if req is not None else None
+            ctx_len = len(ctx) if isinstance(ctx, (list, tuple)) else int(
+                self._ctx_lens.get(umo, 0) or 0)
+            source = "cron" if self._is_synthetic_event(event) else "user"
+            item = TurnInput(
+                turn_id=turn_id, session_id=umo, user_id=self._sender(event),
+                group_id=gid, is_owner=self._is_owner(event),
+                is_group=bool(gid), user_text=self._msg_text(event),
+                context_len=ctx_len, context_kind="message",
+                reset_signal="unknown", source=source,
+                meta={"message_id": mid},
+            )
+            if not isinstance(getattr(self, "_turn_inputs", None), dict):
+                self._turn_inputs = {}
+            self._turn_inputs[umo] = item
+            if len(self._turn_inputs) > 200:
+                self._turn_inputs.clear()
+                self._turn_inputs[umo] = item
+            return item
+        except Exception as e:
+            _err.hit("turn_input", e, warn=False)
+            return TurnInput(turn_id=f"err:{time.time_ns()}",
+                             session_id="", user_id="")
+
     async def on_llm_request(self, event: AstrMessageEvent, req: ProviderRequest):
         # 默认只处理主对话：其它插件经 Agent 触发的请求不注入人设/记忆，
         # 避免干扰对方插件的提示词与成本
@@ -403,6 +436,7 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
                 and self._is_plugin_llm_request(event, req):
             return
         umo = getattr(event, "unified_msg_origin", "") or ""
+        self._remember_turn_input(event, req)
         budget = int(self.cfg.get("inject_budget_chars", 2000) or 2000)
         percent = (str(self.cfg.get("inject_alloc") or "legacy").lower() == "percent"
                    and _ALLOC is not None)

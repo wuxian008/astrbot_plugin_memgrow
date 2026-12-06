@@ -480,6 +480,18 @@ async def t_handoff_inject():
     check("注入一次后不再重复", p._handoff_pending is False)
 
 
+async def t_turn_input():
+    p = make_plugin(owner_ids="10001")
+    req = ProviderRequest("S", ["a", "b"])
+    ev = _pev("在吗")
+    item = p._remember_turn_input(ev, req)
+    check("TurnInput 归一化", item.user_id == "10001" and item.session_id.endswith("10001")
+          and item.context_len == 2 and item.is_owner and not item.is_group, item)
+    ev_g = AstrMessageEvent("群里", umo="qq:GroupMessage:123", uid="10001", gid="123")
+    item2 = p._remember_turn_input(ev_g, ProviderRequest("S", []))
+    check("TurnInput 群聊", item2.is_group and item2.group_id == "123", item2)
+
+
 async def t_self_memory():
     p = make_plugin(owner_ids="10001", diary_handoff_enable=True)
     if not p.store:
@@ -2020,6 +2032,7 @@ async def main():
     await t_handoff_inject()
     await t_self_memory()
     await t_self_from_diary()
+    await t_turn_input()
     await t_scope_fixes()
     await t_speaker_guard()
     await t_dream_residue()
