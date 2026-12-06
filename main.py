@@ -1791,6 +1791,7 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             "/persona_template —— 人设模板（温柔坚定/傲娇/毒舌，按需应用）",
             "/cf_restore ｜ /cf_import ｜ /cf_export —— 备份恢复 / 完整导入导出",
             "/cf_job status|backup|diary|weekly|evo|archive —— 手动跑后台任务",
+            "/notify on|off|status —— 日记/周记/交接/备份提醒开关",
             "/cf_recall_test 一句话 ｜ /chatin_why ｜ /mood_why —— 调试",
             "/cf_cache ｜ /cf_conflicts —— 缓存诊断 / 冲突记录",
             "/chat_in_status —— 接话记录",
@@ -3053,6 +3054,44 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             else:
                 tip = "\n已切回先到先得：框架注入会占预算，记忆可能被挤掉。"
         yield event.plain_result(f"已设置 {key}：{old} → {new}（立即生效）{tip}")
+
+    @filter.command("cf_notify", alias={"notify"})
+    async def c_notify(self, event: AstrMessageEvent, arg: str = ""):
+        """提醒开关：/notify on|off|status，只影响主动私聊通知。"""
+        if not self._cmd_allowed(event, "notify"):
+            yield event.plain_result(self._t("cmd_denied", "⚿ 该指令仅限私聊或主人使用。"))
+            return
+        a = self._full_arg(event, "notify", arg).strip().lower()
+        current = bool(self.cfg.get("notify_enable", False))
+        if not a or a in ("status", "状态", "?"):
+            yield event.plain_result(
+                f"主动提醒：{'开' if current else '关'}\n"
+                "覆盖日记、周记、交接、备份完成/失败通知。\n"
+                f"切换：/notify {'off' if current else 'on'}")
+            return
+        new, err = self._parse_set_value("notify_enable", a)
+        if err:
+            yield event.plain_result(f"{err}；用法 /notify on|off|status")
+            return
+        old = current
+        if old == new:
+            yield event.plain_result(f"主动提醒已经是{'开' if new else '关'}，无需修改。")
+            return
+        try:
+            ok = await self._apply_cfg("notify_enable", new)
+            if not ok:
+                yield event.plain_result("提醒开关写入失败（看日志）")
+                return
+            self.cfg["notify_enable"] = new
+        except Exception as e:
+            logger.warning(f"[memgrow] 保存提醒开关失败：{e!r}")
+            yield event.plain_result(f"保存失败：{e!r}")
+            return
+        self._write_status_file()
+        yield event.plain_result(
+            f"主动提醒：{'开' if old else '关'} → {'开' if new else '关'}（立即生效）\n"
+            + ("之后日记/周记/交接/备份完成或失败会私聊你。"
+               if new else "之后不再主动私聊；任务仍照常执行，需要自己查 /cf_status。"))
 
     @filter.command("cf_preset")
     async def c_cf_preset(self, event: AstrMessageEvent, arg: str = ""):
