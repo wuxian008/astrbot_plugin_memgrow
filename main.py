@@ -2297,17 +2297,22 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             gate = "通过（命中触发词）"
         else:
             gate = "未通过（不在触发词里，只会走 5 分钟粘性召回）"
-        out = [f"测试句：{text[:60]}",
-               f"触发门禁：{gate}",
-               "引擎：" + self._recall_engine_str()]
+        out = []
+        _lmi = getattr(self, "_last_mem_inject", None)
+        if isinstance(_lmi, dict):
+            out.append("真实注入：block=%d len=%d budget=%d ok=%d umo=%s" % (
+                int(bool(_lmi.get("block"))), int(_lmi.get("len") or 0),
+                int(bool(_lmi.get("budget"))), int(bool(_lmi.get("ok"))),
+                str(_lmi.get("umo") or "")[-60:]))
+        out += [f"测试句：{text[:60]}",
+                f"触发门禁：{gate}",
+                "引擎：" + self._recall_engine_str()]
         block = await self.memory_recall(
             text, "group" if self._group_id(event) else "private",
             self._sender(event), umo=getattr(event, "unified_msg_origin", "") or "",
             readonly=True)
         out.append("注入：" + (block.replace("\n", " ")[:180] if block else "（本轮不召回）"))
-        _lmi = getattr(self, "_last_mem_inject", None)
-        if isinstance(_lmi, dict):
-            out.append("最近真实注入：" + str(_lmi)[:300])
+
         dbg = getattr(self, "_last_recall_debug", {}) or {}
         cands = dbg.get("candidates") or []
         if cands:
