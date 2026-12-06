@@ -572,7 +572,22 @@ def t_tool_guide():
         ev = _pev("在吗", gid="")
         await p.on_llm_request(ev, req)
         texts = [x.text for x in req.extra_user_content_parts]
-        check("注入工具使用指南", any("<tool_guide>" in t for t in texts), texts)
+        check("无工具时不注入工具使用指南",
+              not any("<tool_guide>" in t for t in texts), texts)
+
+        class _Tool:
+            name = "cf_tool_memory_search"
+
+        class _FT:
+            tools = [_Tool()]
+
+        req2 = ProviderRequest()
+        req2.func_tool = _FT()
+        ev2 = _pev("在吗", gid="")
+        await p.on_llm_request(ev2, req2)
+        texts2 = [x.text for x in req2.extra_user_content_parts]
+        check("有工具时注入工具使用指南",
+              any("<tool_guide>" in t for t in texts2), texts2)
         await p.terminate()
     asyncio.run(run())
 

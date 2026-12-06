@@ -433,7 +433,8 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
         # 默认只处理主对话：其它插件经 Agent 触发的请求不注入人设/记忆，
         # 避免干扰对方插件的提示词与成本
         if bool(self.cfg.get("llm_hook_main_only", False)) \
-                and self._is_plugin_llm_request(event, req):
+                and self._is_plugin_llm_request(event, req) \
+                and not self._looks_like_main_llm(event):
             return
         umo = getattr(event, "unified_msg_origin", "") or ""
         self._remember_turn_input(event, req)
@@ -575,7 +576,9 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
 
         # ---- 工具使用指南（让模型知道何时调记忆工具，而不是只会聊天）----
         try:
+            _tools_now = getattr(getattr(req, "func_tool", None), "tools", []) or []
             if bool(self.cfg.get("tools_enable", True)) and TextPart is not None \
+                    and _tools_now \
                     and (not bool(self.cfg.get("tools_owner_only", True))
                          or self._is_owner(event)):
                 guide = (
@@ -1000,7 +1003,8 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
     @filter.on_llm_response()
     async def on_llm_response(self, event: AstrMessageEvent, resp=None):
         if bool(self.cfg.get("llm_hook_main_only", False)) \
-                and self._is_plugin_llm_request(event):
+                and self._is_plugin_llm_request(event) \
+                and not self._looks_like_main_llm(event):
             return
         if self._is_synthetic_event(event):
             return
@@ -1403,7 +1407,44 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             _err.hit("private_handle", e, warn=True)
 
     # ================= 后台循环 =================
+    async def _migrate_config_0184(self):
+        """0.1.84 一次性迁移：旧版本留下的过滤器/超时配置会继续坑新代码。
+
+        只在第一次运行 0.1.84+ 时执行；用户之后主动改回 true 不会被反复覆盖。
+        """
+        marker = os.path.join(P.data, "cfg_migrated_0184")
+        if os.path.exists(marker):
+            return
+        changed = {}
+        try:
+            if bool(self.cfg.get("llm_hook_main_only", False)):
+                self.cfg["llm_hook_main_only"] = False
+                changed["llm_hook_main_only"] = False
+            try:
+                _et = float(self.cfg.get("entity_llm_timeout", 0) or 0)
+            except (TypeError, ValueError):
+                _et = 0
+            if 0 < _et <= 8:
+                self.cfg["entity_llm_timeout"] = 20
+                changed["entity_llm_timeout"] = 20
+            if changed:
+                saver = getattr(self.cfg, "save_config_async", None)
+                if saver is not None:
+                    await saver(changed)
+                else:
+                    saver2 = getattr(self.cfg, "save_config", None)
+                    if saver2 is not None:
+                        saver2(changed)
+                self._cfg_migration_notice = (
+                    "已迁移旧配置：" + "，".join(f"{k}={v}" for k, v in changed.items()))
+                logger.warning("[memgrow] %s", self._cfg_migration_notice)
+            with open(marker, "w", encoding="utf-8") as fh:
+                fh.write("0.1.84\n")
+        except Exception as e:
+            _err.hit("migrate_cfg_0184", e, warn=True)
+
     async def initialize(self):
+        await self._migrate_config_0184()
         try:
             lites = self._lite_conflicts()
             if lites:

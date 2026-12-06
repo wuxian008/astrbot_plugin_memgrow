@@ -274,6 +274,18 @@ class LlmMixin:
         # 传 req 时比对身份：避免插件请求的 extra 残留到同一事件的自然主请求
         return pr is not None and (req is None or pr is req)
 
+    def _looks_like_main_llm(self, event) -> bool:
+        """主对话的保守判定：有文本且被唤醒。
+
+        4.29/4.30 也会给主请求塞 provider_request，单靠 extra 会误杀主对话；
+        这里宁可漏隔离，也不让记忆注入被旧配置静默挡掉。
+        """
+        try:
+            return bool(self._msg_text(event)) and bool(
+                getattr(event, "is_at_or_wake_command", False))
+        except Exception:
+            return False
+
     def _cfg_f(self, key: str, default: float) -> float:
         """读数值配置：缺省/空/非法回退 default；显式 0 保留（0 不等于未配置）。"""
         try:
