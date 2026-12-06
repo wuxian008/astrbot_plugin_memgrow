@@ -1742,7 +1742,8 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             return
         yield event.plain_result(
             f"记忆养成 v{VERSION}\n"
-            "模块：日记/进化/人格/记忆/判读/接话/认主/自检/备份/冲突/门禁")
+            "模块：日记/进化/人格/记忆/判读/接话/认主/自检/备份/冲突/门禁\n"
+            "升级提示：覆盖前先 /cf_export；首次启动会迁移旧配置/旧库，期间不要强退。")
 
     @filter.command("cf_help")
     async def c_help(self, event: AstrMessageEvent, arg: str = ""):
