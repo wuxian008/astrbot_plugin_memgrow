@@ -220,7 +220,11 @@ class OpsMixin:
                 day = self._day(now - timedelta(days=1))
             text = await self.diary_summarize(
                 day, background=False, only_missing=True)
-            return f"日记任务已执行：{day}，返回 {len(text or '')} 字"
+            if not text:
+                return (f"日记任务未产出：{day}。"
+                        "可能没有记录、已经生成过，或模型返回空；"
+                        "不会标记完成，10 分钟后自动重试。")
+            return f"日记任务已生成：{day}，{len(text)} 字"
         if name in ("weekly", "周记"):
             if not bool(self.cfg.get("diary_weekly_enable", False)):
                 return "周记未启用：diary_weekly_enable=false"
@@ -284,6 +288,8 @@ class OpsMixin:
                              .format(day=target))
             else:
                 # 有 scope 失败/没记录：10 分钟后再补，不把整天标记完成
+                if not text:
+                    self._log_event(f"日记 {target} 未产出（无记录或模型空返回）")
                 self._job_set("diary_retry", time.time() + 600)
         except Exception as e:
             self._job_set("diary_retry", time.time() + 600)

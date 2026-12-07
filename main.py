@@ -442,7 +442,7 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             return
         umo = getattr(event, "unified_msg_origin", "") or ""
         self._remember_turn_input(event, req)
-        budget = int(self.cfg.get("inject_budget_chars", 2000) or 2000)
+        budget = int(self.cfg.get("inject_budget_chars", 800) or 800)
         percent = (str(self.cfg.get("inject_alloc") or "legacy").lower() == "percent"
                    and _ALLOC is not None)
         collected = []
@@ -1612,20 +1612,20 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
         ct = sum(int(v or 0) for v in (self._alloc_cut or {}).values())
         ud = sum(int(v or 0) for v in (self._alloc_used or {}).values())
         fl = sum(int(v or 0) for v in (self._inj_fail or {}).values())
-        if sk or ct or ud or fl:
-            top = "｜".join(f"{k} {v}" for k, v in
-                            sorted((self._alloc_used or {}).items(),
-                                   key=lambda kv: -kv[1])[:3])
-            parts = [f"{ud} 字"]
-            if top:
-                parts.append(top)
-            if sk:
-                parts.append(f"预算跳过 {sk}")
-            if ct:
-                parts.append(f"截断 {ct}")
-            if fl:
-                parts.append(f"注入失败 {fl}")
-            lines.append("注入统计：" + "｜".join(parts))
+        top = "｜".join(f"{k} {v}" for k, v in
+                        sorted((self._alloc_used or {}).items(),
+                               key=lambda kv: -kv[1])[:3])
+        _budget = int(self.cfg.get("inject_budget_chars", 800) or 800)
+        parts = [f"今日 {ud} 字（约 {int(ud * 1.2)} token；单轮上限 {_budget} 字）"]
+        if top:
+            parts.append(top)
+        if sk:
+            parts.append(f"预算跳过 {sk}")
+        if ct:
+            parts.append(f"截断 {ct}")
+        if fl:
+            parts.append(f"注入失败 {fl}")
+        lines.append("注入统计：" + "｜".join(parts))
         try:
             lat = self._llm_lat or {}
             if int(lat.get("n") or 0):

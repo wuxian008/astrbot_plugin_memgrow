@@ -883,12 +883,13 @@
     "default": 1000
   },
   "inject_budget_chars": {
-    "description": "【高级】【注入】每轮临时注入的总字数预算（超了跳过记忆/判读等注入）",
+    "description": "【高级】【注入】每轮临时注入的总字数预算（默认 800，按量计费建议 600-800）",
     "type": "int",
-    "default": 2000,
+    "default": 800,
     "condition": {
       "advanced_mode": true
-    }
+    },
+    "hint": "按量计费模型先 /cf_preset minimal 或 phone；老配置保留原值。"
   },
   "reply_len_min": {
     "description": "【回复】长度自适应的下限字数（默认 20；嫌短可调到 30-40）",

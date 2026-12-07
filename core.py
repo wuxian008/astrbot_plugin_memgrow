@@ -73,6 +73,7 @@ PRESETS = {
         "desc": "成本敏感：只字面召回、进化拉长、关审查与画像",
         "set": {"memory_recall_always": False, "memory_embedding_enable": False,
                 "memory_review_enable": False, "profile_auto_build_enable": False,
+                "inject_budget_chars": 800,
                 "evo_rounds": 80, "evo_hours": 48, "memory_dedup_enable": False},
     },
     "minimal": {
@@ -98,6 +99,7 @@ PRESETS = {
             "memory_recall_always": True,
             "memory_recall_max": 4,
             "memory_recall_chars": 240,
+            "inject_budget_chars": 600,
             "memory_dedup_enable": True,
             "antitemplate_enable": True,
             "reply_delay_enable": True,
@@ -125,6 +127,7 @@ PRESETS = {
             "memory_recall_always": True,
             "memory_recall_max": 4,
             "memory_recall_chars": 240,
+            "inject_budget_chars": 800,
             "memory_candidate_cap": 1500,
             "memory_dedup_enable": True,
             "memory_mmr_enable": True,
