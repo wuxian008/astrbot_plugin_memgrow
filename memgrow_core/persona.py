@@ -241,6 +241,8 @@ class PersonaMixin:
 
     def p_poll_candidate(self):
         """检查外部候选文件（由进化模块写入）。"""
+        if not bool(self.cfg.get("persona_external_candidate", True)):
+            return
         try:
             if not os.path.exists(P.candidate):
                 return

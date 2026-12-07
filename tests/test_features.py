@@ -1575,6 +1575,32 @@ def t_closing_guard():
         await p.terminate()
     asyncio.run(run())
 
+def t_persona_external_switch():
+    async def run():
+        p = make_plugin(owner_ids="10001", persona_external_candidate=False)
+        p.patch = "当前人格"
+        path = cf.P.candidate
+        old = None
+        if os.path.exists(path):
+            old = open(path, "rb").read()
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("外部候选人格")
+        try:
+            p.p_poll_candidate()
+            check("关闭后忽略外部人格候选", p.patch == "当前人格", p.patch)
+        finally:
+            if old is None:
+                try:
+                    os.remove(path)
+                except OSError:
+                    pass
+            else:
+                with open(path, "wb") as f:
+                    f.write(old)
+        await p.terminate()
+    asyncio.run(run())
+
 def main():
     t_backup_crypto_roundtrip()
     t_backup_encrypted_end2end()
@@ -1639,6 +1665,7 @@ def main():
     t_snapshot_full_window()
     t_compact_blanklines()
     t_closing_guard()
+    t_persona_external_switch()
     print(f"\n共 {len(fails)} 项失败")
     sys.exit(1 if fails else 0)
 

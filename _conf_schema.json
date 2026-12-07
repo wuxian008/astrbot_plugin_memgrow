@@ -1087,5 +1087,11 @@
     "type": "int",
     "default": 10,
     "hint": "只在这段时间内识别连续晚安/再见/谢谢。"
+  },
+  "persona_external_candidate": {
+    "description": "【人格】接收外部插件写入的人格候选（persona_candidate.txt）",
+    "type": "bool",
+    "default": true,
+    "hint": "关闭后只使用本插件自己的人格补丁，避免与其他插件互相覆盖。"
   }
 }

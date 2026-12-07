@@ -2791,6 +2791,7 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
     _SET_SPEC = {
         "diary_enable": ("bool", None),
         "evo_enable": ("bool", None), "persona_enable": ("bool", None),
+        "persona_external_candidate": ("bool", None),
         "evo_llm_timeout": ("float", (10, 120)),
         "dream_residue_enable": ("bool", None),
         "self_reflect_enable": ("bool", None),
