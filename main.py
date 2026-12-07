@@ -1162,6 +1162,14 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
     def _is_closing_text(self, text: str) -> bool:
         return bool(self._CLOSING_RE.search(str(text or "")))
 
+    _CLOSING_ONLY_RE = re.compile(
+        r"(?:(?:晚安|好梦|睡了|先睡|去睡|早点睡|休息吧|拜拜|再见|回聊|明天见|"
+        r"谢谢|感谢|辛苦)(?:啦|了|呀|啊|哦|呢|嘛|哈|咯|喽|喔|~|～)*)+")
+
+    def _is_pure_closing(self, text: str) -> bool:
+        t = re.sub(r"[\s，。！？!?,.~～、]+", "", str(text or ""))
+        return bool(t) and len(t) <= 20 and bool(self._CLOSING_ONLY_RE.fullmatch(t))
+
     def _closing_guard_active(self, event) -> bool:
         """群聊连续收尾保护：上一轮 bot 已收尾，本轮用户也收尾，就不主动接。"""
         try:
@@ -1174,7 +1182,7 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             ts, text = last
             win = int(self.cfg.get("closing_guard_minutes", 10) or 10) * 60
             return (time.time() - float(ts) <= win
-                    and self._is_closing_text(getattr(event, "message_str", ""))
+                    and self._is_pure_closing(getattr(event, "message_str", ""))
                     and self._is_closing_text(text))
         except Exception:
             return False
@@ -1410,6 +1418,13 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
                 return
             self._last_user_ts = time.time()
             self._strip_at_prefix(event)
+            if self._closing_guard_active(event):
+                try:
+                    event.should_call_llm(False)
+                except Exception:
+                    pass
+                self._log_event("私聊连续收尾，跳过回复")
+                return
             if self._maybe_onboard(event):
                 return
             if self._is_owner(event):

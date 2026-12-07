@@ -1570,8 +1570,17 @@ def t_closing_guard():
         check("收尾抑制：连续晚安不接", p._closing_guard_active(ev) is True)
         ev2 = AstrMessageEvent("在吗", umo=umo)
         check("收尾抑制：正常消息不受影响", p._closing_guard_active(ev2) is False)
+        ev2b = AstrMessageEvent("明天见，顺便问个事", umo=umo)
+        check("收尾抑制：带问题不误伤", p._closing_guard_active(ev2b) is False)
         p.cfg["closing_guard_enable"] = False
         check("收尾抑制：可关闭", p._closing_guard_active(ev) is False)
+        p.cfg["closing_guard_enable"] = True
+        calls = []
+        ev3 = _pev("明天见")
+        ev3.should_call_llm = lambda v: calls.append(v)
+        p._last_bot_reply[ev3.unified_msg_origin] = (time.time(), "明天见。")
+        await p.on_private_message(ev3)
+        check("收尾抑制：私聊重复道别不回复", calls == [False], calls)
         await p.terminate()
     asyncio.run(run())
 

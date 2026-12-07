@@ -1077,10 +1077,10 @@
     }
   },
   "closing_guard_enable": {
-    "description": "【常用】群聊收尾抑制：机器人刚说完晚安/道别，连续收尾不再自动接话",
+    "description": "【常用】群聊/私聊收尾抑制：机器人刚说完晚安/道别，连续收尾不再回复",
     "type": "bool",
     "default": true,
-    "hint": "只影响群聊未 @ 的自动接话；直接 @ 机器人仍会回复。"
+    "hint": "群聊只拦未 @ 的自动接话；私聊会直接跳过重复收尾。"
   },
   "closing_guard_minutes": {
     "description": "【接话】收尾抑制窗口（分钟）",
