@@ -970,10 +970,10 @@
     "invisible": true
   },
   "webui_write_enable": {
-    "description": "【面板】直连写（本版隐藏入口，面板默认只读）",
+    "description": "【面板】允许面板直接写（默认关；开启后可在面板处理待审、删改记忆）",
     "type": "bool",
     "default": false,
-    "invisible": true
+    "hint": "建议同时设置 webui_admin_users，限制只有指定后台账号可写。"
   },
   "notify_enable": {
     "description": "【常用】低打扰通知：日记/周记/交接日记生成时私聊提醒主人（默认关）",
@@ -986,10 +986,10 @@
     "default": ""
   },
   "webui_admin_users": {
-    "description": "【面板】直连写白名单（面板登录用户名，逗号分隔；留空=登录面板即可写）",
+    "description": "【面板】面板直连写白名单（后台用户名，逗号分隔；留空=任何已登录后台账号都可写）",
     "type": "string",
     "default": "",
-    "invisible": true
+    "hint": "配合 webui_write_enable 使用；留空风险更高。"
   },
   "memory_embed_local_enable": {
     "description": "【高级】【记忆】本地嵌入引擎（本版隐藏入口，代码保留；建议用外部 Embedding Provider）",
