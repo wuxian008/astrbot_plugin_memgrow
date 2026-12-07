@@ -1560,6 +1560,21 @@ def t_snapshot_full_window():
     check("窗口外事实也能忘掉", removed >= 1, removed)
 
 
+def t_closing_guard():
+    async def run():
+        p = make_plugin(owner_ids="10001", chatin_enable=True,
+                        closing_guard_enable=True)
+        umo = "qq:GroupMessage:123"
+        ev = AstrMessageEvent("晚安啦", umo=umo)
+        p._last_bot_reply[umo] = (time.time(), "晚安，好梦。")
+        check("收尾抑制：连续晚安不接", p._closing_guard_active(ev) is True)
+        ev2 = AstrMessageEvent("在吗", umo=umo)
+        check("收尾抑制：正常消息不受影响", p._closing_guard_active(ev2) is False)
+        p.cfg["closing_guard_enable"] = False
+        check("收尾抑制：可关闭", p._closing_guard_active(ev) is False)
+        await p.terminate()
+    asyncio.run(run())
+
 def main():
     t_backup_crypto_roundtrip()
     t_backup_encrypted_end2end()
@@ -1623,6 +1638,7 @@ def main():
     t_localemb_lock_reentrant()
     t_snapshot_full_window()
     t_compact_blanklines()
+    t_closing_guard()
     print(f"\n共 {len(fails)} 项失败")
     sys.exit(1 if fails else 0)
 

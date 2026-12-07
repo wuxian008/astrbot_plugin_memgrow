@@ -1075,5 +1075,17 @@
     "condition": {
       "advanced_mode": true
     }
+  },
+  "closing_guard_enable": {
+    "description": "【常用】群聊收尾抑制：机器人刚说完晚安/道别，连续收尾不再自动接话",
+    "type": "bool",
+    "default": true,
+    "hint": "只影响群聊未 @ 的自动接话；直接 @ 机器人仍会回复。"
+  },
+  "closing_guard_minutes": {
+    "description": "【接话】收尾抑制窗口（分钟）",
+    "type": "int",
+    "default": 10,
+    "hint": "只在这段时间内识别连续晚安/再见/谢谢。"
   }
 }

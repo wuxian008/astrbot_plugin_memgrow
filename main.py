@@ -84,6 +84,7 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
         self.p_intents = []
         self.reminder_day = ""
         self._last_recalls = {}
+        self._last_bot_reply = {}
         self.time_slot = None
         self.p_history = []
         self.p_rounds = 0
@@ -1028,6 +1029,15 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
         except Exception:
             bot_text = ""
         try:
+            if bot_text:
+                _umo = getattr(event, "unified_msg_origin", "") or ""
+                self._last_bot_reply[_umo] = (time.time(), bot_text[:200])
+                if len(self._last_bot_reply) > 200:
+                    for _k in list(self._last_bot_reply)[:-100]:
+                        self._last_bot_reply.pop(_k, None)
+        except Exception:
+            pass
+        try:
             umo = getattr(event, "unified_msg_origin", "") or ""
             pr = self._pending_recalls.pop(umo, None)
             if pr and bot_text \
@@ -1146,6 +1156,29 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             if not self.store or self._save_counter % 10 == 0:
                 self._save_facts()
 
+    _CLOSING_RE = re.compile(
+        r"(晚安|好梦|睡了|先睡|去睡|早点睡|休息吧|拜拜|再见|回聊|明天见|谢谢|感谢|辛苦)")
+
+    def _is_closing_text(self, text: str) -> bool:
+        return bool(self._CLOSING_RE.search(str(text or "")))
+
+    def _closing_guard_active(self, event) -> bool:
+        """群聊连续收尾保护：上一轮 bot 已收尾，本轮用户也收尾，就不主动接。"""
+        try:
+            if not bool(self.cfg.get("closing_guard_enable", True)):
+                return False
+            umo = getattr(event, "unified_msg_origin", "") or ""
+            last = self._last_bot_reply.get(umo)
+            if not last:
+                return False
+            ts, text = last
+            win = int(self.cfg.get("closing_guard_minutes", 10) or 10) * 60
+            return (time.time() - float(ts) <= win
+                    and self._is_closing_text(getattr(event, "message_str", ""))
+                    and self._is_closing_text(text))
+        except Exception:
+            return False
+
     @filter.event_message_type(_GROUP_ET)
     async def on_group_message(self, event: AstrMessageEvent):
         try:
@@ -1186,6 +1219,9 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
             except Exception as e:
                 _err.hit("on_group_message", e, warn=False)
                 pass
+            if not self._woken(event) and self._closing_guard_active(event):
+                self._log_event("群聊连续收尾，跳过自动接话")
+                return
             gid = self._group_id(event)
             if not gid or not self.ci_group_ok(gid):
                 return
@@ -2786,6 +2822,8 @@ class CacheFirst(MemoryMixin, PersonaMixin, DiaryMixin, ChatMixin,
         "memory_mmr_enable": ("bool", None),
         "memory_conflict_scan_enable": ("bool", None),
         "chatin_enable": ("bool", None),
+        "closing_guard_enable": ("bool", None),
+        "closing_guard_minutes": ("int", (1, 120)),
         "diary_weekly_enable": ("bool", None),
         "profile_inject_enable": ("bool", None),
         "reply_len_adapt_enable": ("bool", None),
